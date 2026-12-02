@@ -51,6 +51,7 @@ type :: engine_options_t
    real(8) :: freq_temp = 298.15d0
    real(8) :: freq_pres = 101325.0d0
    character(len=256) :: freq_base = 'direwolf'
+   character(len=512) :: chk_out = ''
    logical :: mayer = .false.
    real(8),allocatable :: mayer_bo(:,:)
    integer :: scf_niter = 0

@@ -23,6 +23,7 @@ public :: vv10_omega_kappa
 public :: vv10_grid_force
 public :: vv10_beta_val
 public :: vv10_rcut_val
+public :: vv10_params
 public :: engine_vv10_nonself
 public :: vv10_dynamic
 public :: vv10_active_now
@@ -326,6 +327,16 @@ real(8) function vv10_rcut_val()
     implicit none
     vv10_rcut_val = vv10_rcut
 end function vv10_rcut_val
+
+subroutine vv10_params(b_out, C_out, beta_out, rhocut_out)
+    implicit none
+    real(8),intent(out) :: b_out, C_out, beta_out, rhocut_out
+    if (.not. vv10_initialized) call vv10_set(vv10_b, vv10_C)
+    b_out = vv10_b
+    C_out = vv10_C
+    beta_out = vv10_beta
+    rhocut_out = vv10_rhocut
+end subroutine vv10_params
 
 subroutine vv10_omega_kappa(np, rho, sig, omega0, kappa, n_active, act)
     implicit none

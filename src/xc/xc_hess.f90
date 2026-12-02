@@ -21,6 +21,9 @@ public :: xc_hess_direct_u, xc_vxc_deriv_occ_u, xc_fxc_apply_u, xc_fxc_c_u
 public :: xc_resp_grid_build, xc_resp_grid_build_td, xc_resp_grid_clear
 public :: eval_bf_derivs
 public :: xc_resp_td_light
+logical,save,public :: xc_vv10_resp = .false.
+public :: build_shell_tables, xc_blk_shells, xc_blk_ao, xc_blk_ao3, xc_blk_ao3c, xc_blk_compress, nsh, nbf, bf_atom
+public :: xc_kern_u, xc_dy_u, xc_dv_u
 
 integer,parameter :: MAX_TERM = 6
 integer,parameter :: MAX_LPOW = 7
@@ -47,6 +50,11 @@ integer,save :: vxc_cache_nConts = -1, vxc_cache_natoms = -1
 real(8),allocatable,save :: vxc_cache_P(:,:),vxc_cache(:,:,:,:)
 
 interface
+   subroutine vv10h_response_ext(nC, nocc, Co, nt, L, Xt)
+   integer,intent(in) :: nC, nocc, nt
+   real(8),intent(in) :: Co(nC,nocc), L(nC,nocc,nt)
+   real(8),intent(inout) :: Xt(nC,nocc,nt)
+   end subroutine vv10h_response_ext
    subroutine GTOeval_shell_batch(i,j,coor_batch,nb,off,ld,val0_out,val1_out,val2_out)
    implicit none
    integer,intent(in) :: i,j,nb,off,ld
@@ -660,6 +668,118 @@ do s = 1,nsl
 enddo
 end subroutine xc_blk_ao
 
+subroutine xc_blk_ao3(ng, coor, nsig, nsl, sl, T, X3)
+implicit none
+integer,intent(in) :: ng, nsig, nsl, sl(nsl)
+real(8),intent(in) :: coor(3,ng), T(3,ng)
+real(8),intent(out) :: X3(nsig,6,ng)
+integer,parameter :: PD(6) = (/1,1,1,2,2,3/), PE(6) = (/1,2,3,2,3,3/)
+integer :: is, s, i, j, k, l, m, gi, nprim, Lt, n, kk, f, de, off, cc3(3), nd(3)
+real(8) :: CR(3), d2, al, ex, tb(0:3,0:MAX_LPOW,3), v, w
+X3 = 0.0d0
+off = 0
+do is = 1,nsl
+   s = sl(is) ; i = sh_atom(s) ; j = sh_loc(s)
+   nprim = atoms(i)%shell(j)%nGauss ; Lt = atoms(i)%shell(j)%angMoment
+   do k = 1,ng
+      CR = coor(:,k) - atoms(i)%coor*ans2bohr
+      d2 = sum(CR**2)
+      if (d2 .gt. rcut2_shared(j,i)) cycle
+      do gi = 1,nprim
+         al = atoms(i)%shell(j)%exponents(gi)
+         ex = exp(-al*d2)
+         do f = 1,3
+            tb(0,0,f) = 1.0d0
+            do l = 1,Lt+3
+               tb(0,l,f) = tb(0,l-1,f)*CR(f)
+            enddo
+            do n = 1,3
+               do l = 0,Lt+3-n
+                  tb(n,l,f) = -2.0d0*al*tb(n-1,l+1,f)
+                  if (l .gt. 0) tb(n,l,f) = tb(n,l,f) + dble(l)*tb(n-1,l-1,f)
+               enddo
+            enddo
+         enddo
+         do m = 1,sh_dim(s)
+            l = sh_first(s) + m - 1
+            do kk = 1,bf_nterm(l)
+               w = bf_coef(kk,l)*atoms(i)%shell(j)%cnVal(gi,bf_idim(kk,l))*ex
+               cc3(1) = bf_ta(kk,l) ; cc3(2) = bf_tb(kk,l) ; cc3(3) = bf_tc(kk,l)
+               do de = 1,6
+                  v = 0.0d0
+                  do f = 1,3
+                     nd = 0
+                     nd(PD(de)) = nd(PD(de)) + 1
+                     nd(PE(de)) = nd(PE(de)) + 1
+                     nd(f) = nd(f) + 1
+                     v = v + T(f,k)*tb(nd(1),cc3(1),1)*tb(nd(2),cc3(2),2)*tb(nd(3),cc3(3),3)
+                  enddo
+                  X3(off+m,de,k) = X3(off+m,de,k) + w*v
+               enddo
+            enddo
+         enddo
+      enddo
+   enddo
+   off = off + sh_dim(s)
+enddo
+end subroutine xc_blk_ao3
+
+subroutine xc_blk_ao3c(ng, coor, nsig, nsl, sl, T, X3)
+implicit none
+integer,intent(in) :: ng, nsig, nsl, sl(nsl)
+real(8),intent(in) :: coor(3,ng), T(nsig,3,ng)
+real(8),intent(out) :: X3(nsig,6,ng)
+integer,parameter :: PD(6) = (/1,1,1,2,2,3/), PE(6) = (/1,2,3,2,3,3/)
+integer :: is, s, i, j, k, l, m, gi, nprim, Lt, n, kk, f, de, off, cc3(3), nd(3)
+real(8) :: CR(3), d2, al, ex, tb(0:3,0:MAX_LPOW,3), v, w
+X3 = 0.0d0
+off = 0
+do is = 1,nsl
+   s = sl(is) ; i = sh_atom(s) ; j = sh_loc(s)
+   nprim = atoms(i)%shell(j)%nGauss ; Lt = atoms(i)%shell(j)%angMoment
+   do k = 1,ng
+      CR = coor(:,k) - atoms(i)%coor*ans2bohr
+      d2 = sum(CR**2)
+      if (d2 .gt. rcut2_shared(j,i)) cycle
+      do gi = 1,nprim
+         al = atoms(i)%shell(j)%exponents(gi)
+         ex = exp(-al*d2)
+         do f = 1,3
+            tb(0,0,f) = 1.0d0
+            do l = 1,Lt+3
+               tb(0,l,f) = tb(0,l-1,f)*CR(f)
+            enddo
+            do n = 1,3
+               do l = 0,Lt+3-n
+                  tb(n,l,f) = -2.0d0*al*tb(n-1,l+1,f)
+                  if (l .gt. 0) tb(n,l,f) = tb(n,l,f) + dble(l)*tb(n-1,l-1,f)
+               enddo
+            enddo
+         enddo
+         do m = 1,sh_dim(s)
+            l = sh_first(s) + m - 1
+            do kk = 1,bf_nterm(l)
+               w = bf_coef(kk,l)*atoms(i)%shell(j)%cnVal(gi,bf_idim(kk,l))*ex
+               cc3(1) = bf_ta(kk,l) ; cc3(2) = bf_tb(kk,l) ; cc3(3) = bf_tc(kk,l)
+               do de = 1,6
+                  v = 0.0d0
+                  do f = 1,3
+                     nd = 0
+                     nd(PD(de)) = nd(PD(de)) + 1
+                     nd(PE(de)) = nd(PE(de)) + 1
+                     nd(f) = nd(f) + 1
+                     v = v + T(off+m,f,k)*tb(nd(1),cc3(1),1)*tb(nd(2),cc3(2),2)*tb(nd(3),cc3(3),3)
+                  enddo
+                  X3(off+m,de,k) = X3(off+m,de,k) + w*v
+               enddo
+            enddo
+         enddo
+      enddo
+   enddo
+   off = off + sh_dim(s)
+enddo
+end subroutine xc_blk_ao3c
+
 subroutine xc_blk_compress(ng, ns, X0r, X1r, X2r, has2, gidx, vthr, ns2, X0, X1, X2)
 implicit none
 integer,intent(in) :: ng, ns
@@ -726,6 +846,8 @@ character(len=8) :: envs
 integer :: hd_nchunk, nq
 logical :: mg
 real(8) :: hd_s1, hd_s2
+logical :: gdone
+real(8),allocatable :: hx_chk(:,:,:,:)
 
 call get_environment_variable("ENGINE_XC_HESS_TI", envs)
 if (trim(envs) .eq. "0") then
@@ -745,6 +867,8 @@ d2E_xc = 0.0d0
 mg = xc_uses_tau()
 nq = merge(6,5,mg)
 hd_nchunk = 0 ; hd_s1 = 0.0d0 ; hd_s2 = 0.0d0
+gdone = .false.
+if (.not. gdone) then
 !$omp parallel default(shared) &
 !$omp&   private(ic0,ng,k,ig,nsig,nsl,dd,x,y,m,n,ia,ib,j,la,nl,gidx,sl,mat,latom,aloc, &
 !$omp&           cc,wg,X0,X1,X2,A0,A1,Pl,Lm,Rm,F,Lf,Rf,Df,d2loc,kv,Zs)
@@ -802,12 +926,22 @@ deallocate(gidx,sl,mat,latom,aloc,cc,wg,kv,X0,X1,X2,A0,A1,Pl,Lm,Rm,F,Lf,Rf,Df,d2
 !$omp end parallel
 print '(A,I0,A,F8.1,A,F8.1,A,I0)', '  XC Hessian chunks ', hd_nchunk, '  mean nsig ', hd_s1/max(1,hd_nchunk), &
       '  rms nsig ', sqrt(hd_s2/max(1,hd_nchunk)), ' of ', nbf
+endif
 do ia = 1,natoms
    d2E_xc(:,ia,:,ia) = 0.0d0
    do ib = 1,natoms
       if (ib .ne. ia) d2E_xc(:,ia,:,ia) = d2E_xc(:,ia,:,ia) - d2E_xc(:,ia,:,ib)
    enddo
 enddo
+if (allocated(hx_chk)) then
+   do ia = 1,natoms
+      hx_chk(:,ia,:,ia) = 0.0d0
+      do ib = 1,natoms
+         if (ib .ne. ia) hx_chk(:,ia,:,ia) = hx_chk(:,ia,:,ia) - hx_chk(:,ia,:,ib)
+      enddo
+   enddo
+   deallocate(hx_chk)
+endif
 
 contains
 
@@ -927,6 +1061,7 @@ real(8) :: ra1(1),rb1(1),saa(1),sbb(1),sab(1),st(1)
 real(8) :: ex1(1),ec1(1),d1r(1),d1s(1),vr(1),vs(1),vra(1),vrb(1),vsaa(1),vsbb(1),vsab(1)
 real(8) :: v2r2(3),v2rs(6),v2s2(6)
 
+if (xc_vv10_resp) error stop "VV10 response: not in this (diagnostic) XC kernel route"
 call build_tables()
 if (nConts .ne. nbf) then
    print *,'ERROR: xc_fxc_apply nConts/=nbf'; stop 1
@@ -1990,16 +2125,19 @@ integer :: b
 character(len=8) :: envs
 call get_environment_variable("ENGINE_XC_PROJ_GRP", envs)
 if (trim(envs) .eq. "1") then
+   if (xc_vv10_resp) error stop "VV10 response: not in this (diagnostic) XC kernel route"
    call xc_fxc_project_vo_grp(nConts, nocc, nvir, nbatch, C_a, U, Ptot, Xproj)
    return
 endif
 call get_environment_variable("ENGINE_XC_PROJ_CHK", envs)
 if (trim(envs) .eq. "1") then
+   if (xc_vv10_resp) error stop "VV10 response: not in this (diagnostic) XC kernel route"
    call xc_fxc_project_vo_chk(nConts, nocc, nvir, nbatch, C_a, U, Ptot, Xproj)
    return
 endif
 call get_environment_variable("ENGINE_XC_PROJ_PT", envs)
 if (trim(envs) .eq. "1") then
+   if (xc_vv10_resp) error stop "VV10 response: not in this (diagnostic) XC kernel route"
    call xc_fxc_project_vo_pt(nConts, nocc, nvir, nbatch, C_a, U, Ptot, Xproj)
    return
 endif
@@ -2019,6 +2157,16 @@ deallocate(L, Xt)
 end subroutine xc_fxc_project_vo
 
 subroutine xc_fxc_c(nConts, nocc, Co, nbatch, L, Ptot, Xt)
+implicit none
+integer,intent(in) :: nConts, nocc, nbatch
+real(8),intent(in) :: Co(nConts,nocc), L(nConts,nocc,nbatch)
+real(8),intent(in) :: Ptot(nConts,nConts)
+real(8),intent(out) :: Xt(nConts,nocc,nbatch)
+call xc_fxc_c_sl(nConts, nocc, Co, nbatch, L, Ptot, Xt)
+if (xc_vv10_resp) call vv10h_response_ext(nConts, nocc, Co, nbatch, L, Xt)
+end subroutine xc_fxc_c
+
+subroutine xc_fxc_c_sl(nConts, nocc, Co, nbatch, L, Ptot, Xt)
 use omp_lib
 implicit none
 integer,intent(in) :: nConts, nocc, nbatch
@@ -2080,8 +2228,9 @@ do g = 1,ngrp
 enddo
 use_loc = .false.
 if (loc_ready .and. loc_nocc .eq. nocc .and. loc_n .eq. nConts) use_loc = all(Co .eq. loc_Co)
-allocate(Cu(nConts,nocc), Lu(nConts,nocc,nbatch))
+allocate(Cu(nConts,nocc))
 if (use_loc) then
+   allocate(Lu(nConts,nocc,nbatch))
    Cu = loc_Cl
    !$omp parallel do schedule(static)
    do bb = 1,nbatch
@@ -2090,6 +2239,9 @@ if (use_loc) then
    !$omp end parallel do
 else
    Cu = Co
+endif
+if (.not. allocated(Lu)) then
+   allocate(Lu(nConts,nocc,nbatch))
    Lu = L
 endif
 tq_on = (engine_verbose .ge. 2)
@@ -2478,7 +2630,7 @@ do b = 1,nbk
 enddo
 end subroutine pj_add
 
-end subroutine xc_fxc_c
+end subroutine xc_fxc_c_sl
 
 subroutine xc_fxc_set_loc(nConts, nocc, C)
 use mod_localization, only: pipek_mezey_localize
@@ -2591,11 +2743,15 @@ logical :: mg
 integer :: ic0, ng, k, nsig, nsl, m, ia, ib, la, nl, mt, nt
 integer,allocatable :: gidx(:), sl(:), mat(:), latom(:), aloc(:)
 real(8),allocatable :: cc(:,:), wg(:), X0(:), X1(:), X2(:), W(:), d2loc(:,:,:,:)
+logical :: gdone
+real(8),allocatable :: hx_chk(:,:,:,:)
 
 call build_shell_tables()
 mg = xc_uses_tau()
 ncmp = merge(13,11,mg)
 d2E_xc = 0.0d0
+gdone = .false.
+if (.not. gdone) then
 !$omp parallel default(shared) private(ic0,ng,k,nsig,nsl,m,ia,ib,la,nl,mt,nt,gidx,sl,mat,latom,aloc, &
 !$omp&   cc,wg,X0,X1,X2,W,d2loc)
 allocate(gidx(nbf), sl(nsh), mat(nbf), latom(natoms), aloc(natoms), cc(3,NGC), wg(NGC))
@@ -2635,12 +2791,22 @@ do mt = 0,nt-1
 enddo
 deallocate(gidx,sl,mat,latom,aloc,cc,wg,X0,X1,X2,W,d2loc)
 !$omp end parallel
+endif
 do ia = 1,natoms
    d2E_xc(:,ia,:,ia) = 0.0d0
    do ib = 1,natoms
       if (ib .ne. ia) d2E_xc(:,ia,:,ia) = d2E_xc(:,ia,:,ia) - d2E_xc(:,ia,:,ib)
    enddo
 enddo
+if (allocated(hx_chk)) then
+   do ia = 1,natoms
+      hx_chk(:,ia,:,ia) = 0.0d0
+      do ib = 1,natoms
+         if (ib .ne. ia) hx_chk(:,ia,:,ia) = hx_chk(:,ia,:,ia) - hx_chk(:,ia,:,ib)
+      enddo
+   enddo
+   deallocate(hx_chk)
+endif
 
 contains
 
@@ -3088,6 +3254,7 @@ mg = xc_uses_tau()
 vthr = 1.0d-7
 call get_environment_variable("ENGINE_XC_PROJ_VTHR", envs)
 if (len_trim(envs) .gt. 0) read(envs,*) vthr
+if (xc_vv10_resp) error stop "VV10 response: not in this (diagnostic) XC kernel route"
 call build_shell_tables()
 npg = ngrids
 if (nrg .gt. 0) npg = nrg
@@ -3246,6 +3413,33 @@ end subroutine fau_core
 end subroutine xc_fxc_apply_u
 
 subroutine xc_fxc_c_u(nConts, noa, nob, Ca, Cb, nbatch, La, Lb, Pa, Pb, Xa, Xb)
+implicit none
+integer,intent(in) :: nConts, noa, nob, nbatch
+real(8),intent(in) :: Ca(nConts,noa), Cb(nConts,nob), La(nConts,noa,nbatch), Lb(nConts,nob,nbatch)
+real(8),intent(in) :: Pa(nConts,nConts), Pb(nConts,nConts)
+real(8),intent(out) :: Xa(nConts,noa,nbatch), Xb(nConts,nob,nbatch)
+real(8),allocatable :: C2(:,:), L2(:,:,:), X2(:,:,:)
+integer :: b
+call xc_fxc_c_u_sl(nConts, noa, nob, Ca, Cb, nbatch, La, Lb, Pa, Pb, Xa, Xb)
+if (.not. xc_vv10_resp) return
+allocate(C2(nConts,noa+nob), L2(nConts,noa+nob,nbatch), X2(nConts,noa+nob,nbatch))
+C2(:,1:noa) = Ca ; C2(:,noa+1:) = Cb
+!$omp parallel do schedule(static)
+do b = 1,nbatch
+   L2(:,1:noa,b) = La(:,:,b) ; L2(:,noa+1:,b) = Lb(:,:,b)
+   X2(:,:,b) = 0.0d0
+enddo
+!$omp end parallel do
+call vv10h_response_ext(nConts, noa+nob, C2, nbatch, L2, X2)
+!$omp parallel do schedule(static)
+do b = 1,nbatch
+   Xa(:,:,b) = Xa(:,:,b) + X2(:,1:noa,b) ; Xb(:,:,b) = Xb(:,:,b) + X2(:,noa+1:,b)
+enddo
+!$omp end parallel do
+deallocate(C2, L2, X2)
+end subroutine xc_fxc_c_u
+
+subroutine xc_fxc_c_u_sl(nConts, noa, nob, Ca, Cb, nbatch, La, Lb, Pa, Pb, Xa, Xb)
 use omp_lib
 implicit none
 integer,intent(in) :: nConts, noa, nob, nbatch
@@ -3579,7 +3773,7 @@ do b = 1,nbk
 enddo
 end subroutine pu_add1
 
-end subroutine xc_fxc_c_u
+end subroutine xc_fxc_c_u_sl
 
 subroutine xc_fxc_project_pt(nConts, nDL, nDR, CDL, CDR, nPL, nPR, CPL, CPR, nbatch, Xd, Ptot, Xproj)
 use omp_lib, only: omp_get_thread_num, omp_get_num_threads
@@ -3880,11 +4074,13 @@ integer :: b
 character(len=8) :: e1, e2
 call get_environment_variable("ENGINE_XC_PROJ_GRP", e1)
 call get_environment_variable("ENGINE_XC_PROJ_CHK", e2)
-if (trim(e1) .eq. "1" .or. trim(e2) .eq. "1" .or. nDR .ne. nPR .or. nPL .le. nPR) then
+if (.not. xc_vv10_resp .and. &
+    (trim(e1) .eq. "1" .or. trim(e2) .eq. "1" .or. nDR .ne. nPR .or. nPL .le. nPR)) then
    call xc_fxc_project_chk(nConts, nDL, nDR, CDL, CDR, nPL, nPR, CPL, CPR, nbatch, Xd, Ptot, Xproj)
    return
 endif
 if (any(CDR .ne. CPR)) then
+   if (xc_vv10_resp) error stop "VV10 response: not in this (diagnostic) XC kernel route"
    call xc_fxc_project_chk(nConts, nDL, nDR, CDL, CDR, nPL, nPR, CPL, CPR, nbatch, Xd, Ptot, Xproj)
    return
 endif

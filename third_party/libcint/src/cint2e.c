@@ -821,8 +821,16 @@ CACHE_SIZE_T CINT2e_drv(double *out, FINT *dims, CINTEnvVars *envs, CINTOpt *opt
                 size_t len0 = nf*n_comp;
                 size_t cache_size = MAX(leng+len0+nc*n_comp*3 + pdata_size,
                                         nc*n_comp+nf*4);
-                stack = malloc(sizeof(double)*cache_size);
-                cache = stack;
+                /* thread-local buffer that only grows: the wrappers pass cache=NULL, which used to
+                 * malloc/free once per shell quartet (tens of millions of times in a force build) */
+                static __thread double *tls_cache = NULL;
+                static __thread size_t tls_cache_size = 0;
+                if (cache_size > tls_cache_size) {
+                        free(tls_cache);
+                        tls_cache_size = cache_size + cache_size / 4 + 1024;
+                        tls_cache = malloc(sizeof(double)*tls_cache_size);
+                }
+                cache = tls_cache;
         }
         double *gctr;
         MALLOC_INSTACK(gctr, nc*n_comp);

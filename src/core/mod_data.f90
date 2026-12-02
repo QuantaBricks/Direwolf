@@ -70,11 +70,14 @@ module GRID_info
 use xcgrid_defaults
 implicit none
 real(8), allocatable, save :: xc_dbg_pt(:,:)
+real(8), allocatable, save :: xc_e_pt(:)
+logical, save :: xc_e_pt_valid = .false.
 logical, save :: xc_dbg_checked = .false., xc_dbg_on = .false.
 INCLUDE 'xcgrid_theory_levels.h'
 type Grid
     real(8)    :: coor(3)
     real(8)    :: weight
+    integer    :: owner = 0
     real(8)    :: rho_a,rho_b
     real(8)    :: sigma_aa,sigma_ab,sigma_bb
     real(8),pointer :: TempD(:) => null()
@@ -178,6 +181,8 @@ real(8) :: xcgrid_theory_rowscale(7) = 0.0d0
 integer :: xcgrid_theory_anggrid(7) = 0
 
 logical :: xcgrid_dump_shells = .false.
+
+integer :: xcgrid_uncal_ang_min = -1
 
 logical :: xcgrid_use_zone_table = .false.
 
@@ -427,10 +432,15 @@ implicit none
 integer, intent(in) :: sphpot, anggrid_legacy, row, z, acap
 real(8), intent(in) :: ratio, d_min
 logical, intent(in) :: use_dmin
+integer :: imin
 if (anggrid_legacy .eq. 0 .and. xcgrid_use_zone_table .and. xcgrid_zone_calibrated_for(z)) then
    cursphpot = xcgrid_sphpot_theory(ratio, row, z, acap)
 else
    cursphpot = xcgrid_sphpot_ladder(sphpot, anggrid_legacy, ratio, row, acap, use_dmin, d_min)
+   imin = xcgrid_uncal_ang_min
+   if (imin < 0) imin = merge(0, 770, xcgrid_theory_tier .eq. XCGRID_TIER_LO)
+   if (imin > 0 .and. z > 10 .and. cursphpot >= 110) &
+      cursphpot = max(cursphpot, min(imin, xcgrid_lebedev_floor_to_supported(acap)))
 endif
 end function xcgrid_atom_sphpot
 
@@ -505,6 +515,7 @@ enddo
 select case (trim(u))
 case ("R2SCAN-3C", "R2SCAN_3C", "R2SCAN3C");  lvl = XCGRID_LVL_R2SCAN3C
 case ("R2SCAN", "R2SCAN0");  lvl = XCGRID_LVL_R2SCAN
+case ("TPSS");  lvl = XCGRID_LVL_R2SCAN
 case ("M06L", "M06-L", "M06_L", "M06", "M06_HYB", "M06-2X", "M06-2X_HYB", &
       "M062X", "M06HYB", "M062XHYB", &
       "M05-2X", "M052X", "MN15", "MN15L", "MN15-L");
@@ -1295,6 +1306,19 @@ end block
 
 call get_environment_variable("ENGINE_XC_DUMP_SHELLS", buf)
 xcgrid_dump_shells = (len_trim(buf) > 0 .and. trim(adjustl(buf)) == "1")
+
+buf = ""
+call get_environment_variable("ENGINE_XC_UNCAL_ANG_MIN", buf)
+xcgrid_uncal_ang_min = -1
+if (len_trim(buf) > 0) then
+   read(buf, *, iostat=ios) i
+   if (ios == 0 .and. (i == 0 .or. all(xcgrid_lebedev_supported((/ i /))))) then
+      xcgrid_uncal_ang_min = i
+      print '(A,I0)', " ENGINE_XC_UNCAL_ANG_MIN set: ", i
+   else
+      print '(A)', " ENGINE_XC_UNCAL_ANG_MIN: not a supported Lebedev order, ignoring"
+   endif
+endif
 
 call get_environment_variable("ENGINE_XC_USE_ZONE_TABLE", buf)
 if (len_trim(buf) > 0) xcgrid_use_zone_table = (trim(adjustl(buf)) == "1")

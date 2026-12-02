@@ -148,6 +148,25 @@ if (.not. ok) then
    return
 endif
 nneg = count(lamv < NEG_EIG)
+block
+   character(len=24) :: tolenv
+   integer :: tolst, ii
+   real(8) :: tol_cm, f_i
+   call get_environment_variable("ENGINE_IRC_IMAG_TOL_CM", tolenv, status=tolst)
+   if (tolst .eq. 0) then
+      read(tolenv, *, iostat=tolst) tol_cm
+      if (tolst .eq. 0 .and. tol_cm .gt. 0.0d0) then
+         nneg = 0
+         do ii = 1, size(lamv)
+            if (lamv(ii) .lt. NEG_EIG) then
+               f_i = sqrt(abs(lamv(ii))/AMU_TO_ME) * AU_TO_CM
+               if (f_i .gt. tol_cm) nneg = nneg + 1
+            endif
+         enddo
+         write(out_unit,'(A,F6.1,A)') '  imaginary-mode tolerance (ENGINE_IRC_IMAG_TOL_CM) = ', tol_cm, ' cm-1'
+      endif
+   endif
+end block
 imode = 1
 lam = lamv(1)
 freq_cm = sign(sqrt(abs(lam)/AMU_TO_ME) * AU_TO_CM, lam)

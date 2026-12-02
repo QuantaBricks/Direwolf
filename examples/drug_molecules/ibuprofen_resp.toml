@@ -60,4 +60,3 @@
   smd = false
 
 [environment]
-  ENGINE_RESP_DUMP = "/tmp/claude-1000/-home-xchen-Work-Engine/1c11a618-2f52-4fd3-acf4-473fddb7c220/scratchpad/eng_resp"

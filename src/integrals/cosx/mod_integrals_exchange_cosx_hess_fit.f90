@@ -36,15 +36,20 @@ do is = 1,ns
 enddo
 deallocate(s1aa, s1ab, Ysym)
 if (verbose) print '(A,F8.3)', " COSX HESS fit: T6a (1e 2nd derivs)  ", omp_get_wtime()-tf0
+if (verbose) flush(6)
 
 if (lrfit) then
    block
       real(8),allocatable :: SM(:,:,:), SR(:,:), Huu2(:,:)
       integer :: A2, d2, y2
+      logical :: sy_dev
       allocate(SM(n,nop,N3), SR(n,nop), Huu2(N3,N3))
       do is = 1,ns
          SM = 0.0d0
-         call hess_sy_times(XWg(:,:,is), SM)
+         sy_dev = .false.
+         if (verbose) print '(A,A)', " COSX HESS fit: S^y M by ", merge("device S^y ranges", "CPU grid pass    ", sy_dev)
+         if (verbose) flush(6)
+         if (.not. sy_dev) call hess_sy_times(XWg(:,:,is), SM)
          Zt(:,:,:,is) = Zt(:,:,:,is) - SM
          call dgemm('T','N',N3,N3,n*nop,1.0d0,PtC(1,1,1,is),n*nop,Zt(1,1,1,is),n*nop,0.0d0,Huu2,N3)
          Hterm(:,:,7,is) = Hterm(:,:,7,is) + Huu2
@@ -64,8 +69,10 @@ if (lrfit) then
       deallocate(SM, SR, Huu2)
    end block
    if (verbose) print '(A,F8.3)', " COSX HESS fit: + S^y R, P''/Z terms  ", omp_get_wtime()-tf0
+   if (verbose) flush(6)
    call hess_fit_u_pass()
    if (verbose) print '(A,F8.3)', " COSX HESS fit: + u pass            ", omp_get_wtime()-tf0
+   if (verbose) flush(6)
    return
 endif
 allocate(CT(n,n,N3), Tm(n,n))
@@ -80,9 +87,11 @@ do is = 1,ns
 enddo
 deallocate(CT, Tm)
 if (verbose) print '(A,F8.3)', " COSX HESS fit: + P''/Z terms        ", omp_get_wtime()-tf0
+if (verbose) flush(6)
 
 call hess_fit_u_pass()
 if (verbose) print '(A,F8.3)', " COSX HESS fit: + u pass            ", omp_get_wtime()-tf0
+if (verbose) flush(6)
 end subroutine hess_fit_second
 
 module subroutine hess_fit_u_pass()

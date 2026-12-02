@@ -357,7 +357,7 @@ if (.not. engine_quiet) &
    print '("nConts = ", I0, "   (# contracted basis functions)   nRec = ", I0, "   (# unique 2e-integral records)")', nConts, nRec
 
 overhead_bytes = int(real(predict_core_overhead_bytes(nConts, nAtoms),8) * MEM_SAFETY_MARGIN, 8)
-need_bytes = int(nRec,8) * 8_8
+need_bytes = int(nRec,8) * 24_8
 avail_bytes = get_memory_budget_bytes()
 direct_mode = ((need_bytes + overhead_bytes) > get_store_threshold_bytes())
 if (hessian_run) direct_mode = .true.
@@ -369,7 +369,7 @@ block
    if (trim(fdir) .eq. "0") direct_mode = .false.
 end block
 if (.not. engine_use_df) then
-   print '(A)', "  TWOEI would need="//trim(fmt_gb(real(need_bytes,8)/1024**3))// &
+   print '(A)', "  TWOEI + term list would need="//trim(fmt_gb(real(need_bytes,8)/1024**3))// &
            "GB  (plus other resident arrays)="//trim(fmt_gb(real(overhead_bytes,8)/1024**3))// &
            "GB  available="//trim(fmt_gb(real(avail_bytes,8)/1024**3))// &
            "GB  STORE threshold="//trim(fmt_gb(real(get_store_threshold_bytes(),8)/1024**3))//"GB"
@@ -774,6 +774,20 @@ module subroutine integrals_set_accuracy(prms)
     block
       character(len=32) :: absenv
       real(8) :: scl
+      block
+         logical, save :: schwarz_env_done = .false.
+         real(8) :: sc
+         integer :: sstat
+         if (.not. schwarz_env_done) then
+            schwarz_env_done = .true.
+            absenv = ""
+            call get_environment_variable("ENGINE_SCHWARZ_CUTOFF", absenv)
+            if (len_trim(absenv) .gt. 0) then
+               read(absenv,*,iostat=sstat) sc
+               if (sstat .eq. 0 .and. sc .gt. 0.0d0) SCHWARZ_CUTOFF = sc
+            endif
+         endif
+      end block
       absenv = ""
       call get_environment_variable("ENGINE_FULL_SCREEN_SCALE", absenv)
       if (len_trim(absenv) .gt. 0) then
@@ -923,6 +937,7 @@ module subroutine integrals_finalize()
     if (allocated(basECP)) deallocate(basECP)
     if (allocated(envECP)) deallocate(envECP)
     if (allocated(cPK_pq)) deallocate(cPK_pq,cPK_rs,cPK_val)
+    if (allocated(cPK_pp)) deallocate(cPK_pp,cPK_qq)
     coulomb_list_built = .false.
     cPK_n = 0
     coulomb_npairs = 0

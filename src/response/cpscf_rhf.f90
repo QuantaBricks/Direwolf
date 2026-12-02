@@ -9,13 +9,13 @@ contains
 
 subroutine cphf_solve_vo_pcg(nConts, nocc, nvir, npert, C_a, eLev_a, HF_exchange_frac, &
                              RHSfix, Uvo_all, niter_total, conv_thr)
-use mod_xc_hess, only: xc_fxc_project_vo
+use mod_xc_hess, only: xc_fxc_project_vo, xc_fxc_c
 use omp_lib, only: omp_get_wtime
 implicit none
 integer,intent(in) :: nConts, nocc, nvir, npert
 real(8),intent(in) :: C_a(nConts,nConts), eLev_a(nConts)
 real(8),intent(in) :: HF_exchange_frac, conv_thr
-real(8),intent(in) :: RHSfix(nvir,nocc,npert)
+real(8),intent(inout) :: RHSfix(nvir,nocc,npert)
 real(8),intent(out) :: Uvo_all(nvir,nocc,npert)
 integer,intent(out) :: niter_total
 real(8),allocatable :: dlt(:,:), R(:,:,:), Z(:,:,:), Pd(:,:,:), Q(:,:,:), rz(:), Qoo(:,:,:)
@@ -24,7 +24,7 @@ integer,allocatable :: act(:)
 integer :: p, it, nact, k, a, i
 real(8) :: alpha, beta, rznew, pq
 
-allocate(dlt(nvir,nocc), R(nvir,nocc,npert), Z(nvir,nocc,npert), Pd(nvir,nocc,npert))
+allocate(dlt(nvir,nocc), Z(nvir,nocc,npert), Pd(nvir,nocc,npert))
 allocate(Q(nvir,nocc,npert), rz(npert), conv(npert), act(npert))
 if (cphf_voo_track) allocate(Qoo(nocc,nocc,npert))
 do i = 1,nocc
@@ -37,8 +37,16 @@ block
    character(len=16) :: solv
    call get_environment_variable("ENGINE_CPHF_SOLVER", solv)
    if (trim(solv) .ne. "pcg") then
-      call bcg_rhf()
-      deallocate(dlt, R, Z, Pd, Q, rz, conv, act)
+      if (cphf_rhs_scratch) then
+         call bcg_rhf(RHSfix)
+      else
+         allocate(R(nvir,nocc,npert))
+         R = RHSfix
+         call bcg_rhf(R)
+         deallocate(R)
+      endif
+      if (allocated(Z)) deallocate(Z)
+      deallocate(dlt, Pd, Q, rz, conv, act)
       if (cphf_voo_track) then
          deallocate(Qoo)
          cphf_voo_ready = .true.
@@ -46,6 +54,7 @@ block
       return
    endif
 end block
+allocate(R(nvir,nocc,npert))
 do p = 1,npert
    Uvo_all(:,:,p) = -RHSfix(:,:,p)/dlt
    act(p) = p
@@ -99,25 +108,28 @@ endif
 
 contains
 
-subroutine bcg_rhf()
+subroutine bcg_rhf(Rr)
+real(8),intent(inout) :: Rr(nvir,nocc,npert)
 integer :: nt_, it_, k_, p_, q_, nk_, info_, lwork_
-real(8),allocatable :: G_(:,:), ev_(:), work_(:), T_(:,:), W_(:,:), Wo(:,:)
+real(8),allocatable :: G_(:,:), ev_(:), work_(:), T_(:,:), Wo(:,:), W3_(:,:,:)
 logical :: verb_
 character(len=8) :: e_
 verb_ = (engine_verbose .ge. 2)
 nt_ = nvir*nocc
 do p_ = 1,npert
-   Uvo_all(:,:,p_) = -RHSfix(:,:,p_)/dlt
+   Uvo_all(:,:,p_) = -Rr(:,:,p_)/dlt
    act(p_) = p_
 enddo
+deallocate(Z)
 call apply_A(npert, act, Uvo_all, Q)
+allocate(Z(nvir,nocc,npert))
 if (cphf_voo_track) cphf_voo_u = Qoo
 niter_total = npert
-R = -RHSfix - Q
+Rr = -Rr - Q
 nk_ = npert
 do it_ = 1,200
    do p_ = 1,npert
-      Z(:,:,p_) = R(:,:,p_)/dlt
+      Z(:,:,p_) = Rr(:,:,p_)/dlt
       conv(p_) = maxval(abs(Z(:,:,p_))) < conv_thr
       if (conv(p_)) Z(:,:,p_) = 0.0d0
    enddo
@@ -126,12 +138,13 @@ do it_ = 1,200
    if (it_ .eq. 1) then
       Pd = Z
    else
-      allocate(T_(nk_,npert), W_(nt_,npert))
+      allocate(T_(nk_,npert))
       call dgemm('T','N',nk_,npert,nt_,1.0d0,Q,nt_,Z,nt_,0.0d0,T_,nk_)
-      W_ = reshape(Z,(/nt_,npert/))
-      call dgemm('N','N',nt_,npert,nk_,-1.0d0,Pd,nt_,T_,nk_,1.0d0,W_,nt_)
-      Pd = reshape(W_,(/nvir,nocc,npert/))
-      deallocate(T_, W_)
+      call dgemm('N','N',nt_,npert,nk_,-1.0d0,Pd,nt_,T_,nk_,1.0d0,Z,nt_)
+      call move_alloc(Z, W3_)
+      call move_alloc(Pd, Z)
+      call move_alloc(W3_, Pd)
+      deallocate(T_)
    endif
    q_ = 0
    do p_ = 1,npert
@@ -144,7 +157,9 @@ do it_ = 1,200
    do k_ = 1,nk_
       act(k_) = k_
    enddo
+   deallocate(Z)
    call apply_A(nk_, act, Pd, Q)
+   allocate(Z(nvir,nocc,npert))
    niter_total = niter_total + nk_
    allocate(G_(nk_,nk_), ev_(nk_), work_(1))
    call dgemm('T','N',nk_,nk_,nt_,1.0d0,Pd,nt_,Q,nt_,0.0d0,G_,nk_)
@@ -159,12 +174,14 @@ do it_ = 1,200
          G_(:,q_) = G_(:,k_)/sqrt(ev_(k_))
       endif
    enddo
-   allocate(W_(nt_,q_))
-   call dgemm('N','N',nt_,q_,nk_,1.0d0,Pd,nt_,G_,nk_,0.0d0,W_,nt_)
-   Pd(:,:,1:q_) = reshape(W_,(/nvir,nocc,q_/))
-   call dgemm('N','N',nt_,q_,nk_,1.0d0,Q,nt_,G_,nk_,0.0d0,W_,nt_)
-   Q(:,:,1:q_) = reshape(W_,(/nvir,nocc,q_/))
-   deallocate(W_)
+   call dgemm('N','N',nt_,q_,nk_,1.0d0,Pd,nt_,G_,nk_,0.0d0,Z,nt_)
+   call move_alloc(Pd, W3_)
+   call move_alloc(Z, Pd)
+   call move_alloc(W3_, Z)
+   call dgemm('N','N',nt_,q_,nk_,1.0d0,Q,nt_,G_,nk_,0.0d0,Z,nt_)
+   call move_alloc(Q, W3_)
+   call move_alloc(Z, Q)
+   call move_alloc(W3_, Z)
    if (cphf_voo_track) then
       allocate(Wo(nocc*nocc,q_))
       call dgemm('N','N',nocc*nocc,q_,nk_,1.0d0,Qoo,nocc*nocc,G_,nk_,0.0d0,Wo,nocc*nocc)
@@ -174,24 +191,31 @@ do it_ = 1,200
    deallocate(G_, ev_, work_)
    nk_ = q_
    allocate(T_(nk_,npert))
-   call dgemm('T','N',nk_,npert,nt_,1.0d0,Pd,nt_,R,nt_,0.0d0,T_,nk_)
+   call dgemm('T','N',nk_,npert,nt_,1.0d0,Pd,nt_,Rr,nt_,0.0d0,T_,nk_)
    call dgemm('N','N',nt_,npert,nk_,1.0d0,Pd,nt_,T_,nk_,1.0d0,Uvo_all,nt_)
-   call dgemm('N','N',nt_,npert,nk_,-1.0d0,Q,nt_,T_,nk_,1.0d0,R,nt_)
+   call dgemm('N','N',nt_,npert,nk_,-1.0d0,Q,nt_,T_,nk_,1.0d0,Rr,nt_)
    if (cphf_voo_track) call dgemm('N','N',nocc*nocc,npert,nk_,1.0d0,Qoo,nocc*nocc,T_,nk_,1.0d0,cphf_voo_u,nocc*nocc)
    deallocate(T_)
 enddo
 end subroutine bcg_rhf
 
 subroutine apply_A(n_act, alist, X, Qout)
+use mod_meminfo, only: mem_window, release_free_memory
 integer,intent(in) :: n_act, alist(n_act)
 real(8),intent(in) :: X(nvir,nocc,npert)
 real(8),intent(inout) :: Qout(nvir,nocc,npert)
 real(8),allocatable :: Dtr(:,:,:), Jtr(:,:,:), Katr(:,:,:), Xp(:,:,:), Ua(:,:,:), Tmp(:,:), T2(:,:), CU(:,:)
-real(8),allocatable :: VC(:,:,:), LU(:,:,:)
-logical :: vcm
+real(8),allocatable :: VC(:,:,:), LU(:,:,:), Xt(:,:,:)
+logical :: vcm, xcl
 integer :: c, pp
 real(8) :: tv0
+character(len=8) :: ev1, ev2, ev3
+call mem_window('CPSCF A X: before', engine_verbose)
 vcm = cpscf_use_vind_c(HF_exchange_frac)
+call get_environment_variable("ENGINE_XC_PROJ_GRP", ev1)
+call get_environment_variable("ENGINE_XC_PROJ_CHK", ev2)
+call get_environment_variable("ENGINE_XC_PROJ_PT", ev3)
+xcl = vcm .and. cpscf_xc_active .and. trim(ev1) .ne. "1" .and. trim(ev2) .ne. "1" .and. trim(ev3) .ne. "1"
 if (vcm) then
    allocate(Dtr(1,1,1), Jtr(1,1,1), Katr(1,1,1), LU(nConts,nocc,n_act))
 else
@@ -208,13 +232,26 @@ do c = 1,n_act
       Dtr(:,:,c) = 2.0d0*(T2 + transpose(T2))
    endif
 enddo
+if (xcl) then
+   allocate(Xt(nConts,nocc,n_act))
+   tv0 = omp_get_wtime()
+   call xc_fxc_c(nConts, nocc, C_a, n_act, LU, cpscf_xc_Ptot, Xt)
+   !$omp parallel do schedule(static)
+   do c = 1,n_act
+      call dgemm('T','N',nvir,nocc,nConts,1.0d0,C_a(1,nocc+1),nConts,Xt(1,1,c),nConts,0.0d0,Qout(1,1,alist(c)),nvir)
+   enddo
+   !$omp end parallel do
+   deallocate(Xt)
+   cphf_t_vxc = cphf_t_vxc + (omp_get_wtime() - tv0)
+   call mem_window('CPSCF A X: XC', engine_verbose)
+endif
 if (vcm) then
    allocate(VC(nConts,nocc,n_act))
    call cpscf_vind_c(nConts, n_act, HF_exchange_frac, nocc, C_a, LU, VC)
 else
    call cpscf_vind(nConts, n_act, HF_exchange_frac, Dtr, Jtr, Katr, skip_xc=.true.)
 endif
-if (cpscf_xc_active) then
+if (cpscf_xc_active .and. .not. xcl) then
    allocate(Xp(nvir,nocc,n_act), Ua(nvir,nocc,n_act))
    do c = 1,n_act
       Ua(:,:,c) = X(:,:,alist(c))
@@ -230,14 +267,20 @@ do c = 1,n_act
    else
       call dgemm('N','N',nConts,nocc,nConts,1.0d0,Jtr(1,1,c),nConts,C_a,nConts,0.0d0,Tmp,nConts)
    endif
-   call dgemm('T','N',nvir,nocc,nConts,1.0d0,C_a(1,nocc+1),nConts,Tmp,nConts,0.0d0,Qout(1,1,pp),nvir)
+   if (xcl) then
+      call dgemm('T','N',nvir,nocc,nConts,1.0d0,C_a(1,nocc+1),nConts,Tmp,nConts,1.0d0,Qout(1,1,pp),nvir)
+   else
+      call dgemm('T','N',nvir,nocc,nConts,1.0d0,C_a(1,nocc+1),nConts,Tmp,nConts,0.0d0,Qout(1,1,pp),nvir)
+   endif
    if (cphf_voo_track) call dgemm('T','N',nocc,nocc,nConts,1.0d0,C_a,nConts,Tmp,nConts,0.0d0,Qoo(1,1,pp),nocc)
-   if (cpscf_xc_active) Qout(:,:,pp) = Qout(:,:,pp) + Xp(:,:,c)
+   if (cpscf_xc_active .and. .not. xcl) Qout(:,:,pp) = Qout(:,:,pp) + Xp(:,:,c)
    Qout(:,:,pp) = dlt*X(:,:,pp) + Qout(:,:,pp)
 enddo
 deallocate(Dtr, Jtr, Katr, Tmp, T2, CU)
-if (allocated(Xp)) deallocate(Xp, Ua)
+if (allocated(Xp)) deallocate(Xp)
+if (allocated(Ua)) deallocate(Ua)
 if (allocated(VC)) deallocate(VC, LU)
+call release_free_memory()
 end subroutine apply_A
 end subroutine cphf_solve_vo_pcg
 
@@ -250,7 +293,7 @@ implicit none
 integer,intent(in) :: nConts, nocc, nvir, npert
 real(8),intent(in) :: C_a(nConts,nConts), eLev_a(nConts)
 real(8),intent(in) :: HF_exchange_frac
-real(8),intent(in) :: RHSfix(nvir,nocc,npert)
+real(8),intent(inout) :: RHSfix(nvir,nocc,npert)
 real(8),intent(out) :: Uvo_all(nvir,nocc,npert)
 integer,intent(out) :: niter_total
 
@@ -433,7 +476,9 @@ use mod_integrals, only: integrals_compute_force, integrals_compute_force_1e, in
 use mod_exchange, only: exchange_build, RS_omega, cosx_enabled
 use mod_integrals, only: direct_mode
 use mod_profile, only: prof_start, prof_stop, prof_add, prof_add_cpu
-use mod_xc_hess, only: xc_fxc_project, xc_vxc_deriv_occ, xc_fxc_c, xc_fxc_set_loc, xc_fxc_clear_loc
+use mod_xc_hess, only: xc_fxc_project, xc_vxc_deriv_occ, xc_fxc_c, xc_fxc_set_loc, xc_fxc_clear_loc, xc_vv10_resp
+use mod_vv10_hess, only: vv10h_wanted, vv10h_setup, vv10h_direct, vv10h_clear, vv10h_d2E
+use mod_xc_hess_gresp, only: xc_gresp_fock
 implicit none
 integer,intent(in) :: nConts, natoms, nocc
 real(8),intent(in) :: C_a(nConts,nConts), eLev_a(nConts)
@@ -563,6 +608,7 @@ block
    xc_proj_mo = (trim(e1) .eq. "1" .or. trim(e2) .eq. "1")
    call get_environment_variable("ENGINE_XC_PROJ_LOC", e1)
    if (HF_exchange_frac < 1.0d0 .and. trim(e1) .eq. "1") call xc_fxc_set_loc(nConts, nocc, C_a)
+   if (vv10h_wanted()) xc_proj_mo = .false.
 end block
 ipert = 0
 if (HF_exchange_frac < 1.0d0) then
@@ -581,6 +627,32 @@ if (HF_exchange_frac < 1.0d0) then
       endif
    end block
 endif
+if (HF_exchange_frac < 1.0d0) then
+   if (.not. allocated(cpscf_xc_vxco)) then
+      allocate(cpscf_xc_vxco(nConts,nocc,3,natoms))
+      cpscf_xc_vxco = 0.0d0
+   endif
+   tstage = omp_get_wtime()
+   call prof_start("fd_xc_grid_response")
+   call xc_gresp_fock(nConts, 1, Pa, nocc, C_a(:,1:nocc), cpscf_xc_vxco)
+   call prof_stop("fd_xc_grid_response")
+   cphf_t_fockderiv = cphf_t_fockderiv + (omp_get_wtime() - tstage)
+endif
+if (vv10h_wanted()) then
+   if (.not. allocated(cpscf_xc_vxco)) then
+      allocate(cpscf_xc_vxco(nConts,nocc,3,natoms))
+      cpscf_xc_vxco = 0.0d0
+   endif
+   tstage = omp_get_wtime()
+   call prof_start("hess_vv10_direct")
+   call vv10h_setup(nConts, Pa+Pb, .false.)
+   if (allocated(vv10h_d2E)) deallocate(vv10h_d2E)
+   allocate(vv10h_d2E(3,natoms,3,natoms))
+   call vv10h_direct(nConts, Pa+Pb, nocc, C_a(:,1:nocc), vv10h_d2E, cpscf_xc_vxco)
+   call prof_stop("hess_vv10_direct")
+   cphf_t_fockderiv = cphf_t_fockderiv + (omp_get_wtime() - tstage)
+   xc_vv10_resp = .true.
+endif
 do iat = 1,natoms
    do ic = 1,3
       ipert = ipert + 1
@@ -595,6 +667,7 @@ do iat = 1,natoms
          real(8) :: FC(nConts,nocc)
          call dgemm('N','N',nConts,nocc,nConts,1.0d0,dF_full,nConts,C_a,nConts,0.0d0,FC,nConts)
          if (cpscf_cosx_kx_proj) FC = FC - HF_exchange_frac*cpscf_cosx_kxa(:,1:nocc,ic,iat)
+         if (cpscf_dfj_proj) FC = FC + cpscf_dfj_jx(:,1:nocc,ic,iat)
          if (allocated(cpscf_xc_vxco)) FC = FC + cpscf_xc_vxco(:,:,ic,iat)
          call dgemm('T','N',nConts,nocc,nConts,1.0d0,C_a,nConts,FC,nConts,0.0d0,h1_MO_all(1,1,ic,iat),nConts)
          call dgemm('N','N',nConts,nocc,nConts,1.0d0,dS_full,nConts,C_a,nConts,0.0d0,FC,nConts)
@@ -666,8 +739,11 @@ call prof_add("hess_cphf_rhs", cphf_t_pass1)
 call prof_add_cpu("hess_cphf_rhs", cphf_c_pass1)
 tstage = omp_get_wtime()
 call cpu_time(tstage_c)
+call cpscf_shrink_rhs_pieces()
+cphf_rhs_scratch = .true.
 call cphf_solve_vo_direct(nConts, nocc, nvir, npert, C_a, eLev_a, HF_exchange_frac, &
                           RHSfix, Uvo_all, cphf_n_iter_total)
+cphf_rhs_scratch = .false.
 cphf_t_iter = omp_get_wtime() - tstage
 call cpu_time(ctmp_c); cphf_c_iter = ctmp_c - tstage_c
 call prof_add("hess_cphf_solve", cphf_t_iter)
@@ -768,6 +844,8 @@ cphf_t_pass3 = omp_get_wtime() - tstage
 call cpu_time(ctmp_c); cphf_c_pass3 = ctmp_c - tstage_c
 call prof_add("hess_cphf_obs", cphf_t_pass3)
 call prof_add_cpu("hess_cphf_obs", cphf_c_pass3)
+if (xc_vv10_resp) call vv10h_clear()
+xc_vv10_resp = .false.
 block
    use mod_xc_hess, only: xc_resp_grid_clear
    call xc_resp_grid_clear()

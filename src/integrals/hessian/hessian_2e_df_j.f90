@@ -464,13 +464,33 @@ if (tq_on) print '(A,4F8.3)', ' HESS2EDFJ pass1,Minv,pass2,pass3:', tq(1), tq(2)
 end subroutine integrals_hessian_2e_df_j
 
 module subroutine integrals_df_j_fock_deriv(nConts, natoms, Ptot, Jx)
-use mod_profile, only: prof_start, prof_stop
-use MOL_info, only: atoms
-use omp_lib, only: omp_get_max_threads, omp_get_thread_num, omp_get_wtime, omp_get_num_threads
 implicit none
 integer,intent(in) :: nConts, natoms
 real(8),intent(in) :: Ptot(nConts,nConts)
 real(8),intent(out) :: Jx(nConts,nConts,3,natoms)
+real(8) :: dum(1,1,1,1), dumc(1,1)
+call dfj_fock_deriv_impl(nConts, natoms, Ptot, 0, dumc, Jx, dum)
+end subroutine integrals_df_j_fock_deriv
+
+module subroutine integrals_df_j_fock_deriv_occ(nConts, natoms, Ptot, nocc, Cocc, JxC)
+implicit none
+integer,intent(in) :: nConts, natoms, nocc
+real(8),intent(in) :: Ptot(nConts,nConts), Cocc(nConts,nocc)
+real(8),intent(out) :: JxC(nConts,nocc,3,natoms)
+real(8) :: dum(1,1,1,1)
+call dfj_fock_deriv_impl(nConts, natoms, Ptot, nocc, Cocc, dum, JxC)
+end subroutine integrals_df_j_fock_deriv_occ
+
+subroutine dfj_fock_deriv_impl(nConts, natoms, Ptot, nocc, Cocc, Jx, JxC)
+use mod_profile, only: prof_start, prof_stop
+use MOL_info, only: atoms
+use omp_lib, only: omp_get_max_threads, omp_get_thread_num, omp_get_wtime, omp_get_num_threads
+implicit none
+integer,intent(in) :: nConts, natoms, nocc
+real(8),intent(in) :: Ptot(nConts,nConts), Cocc(nConts,*)
+real(8),intent(inout) :: Jx(nConts,nConts,3,*), JxC(nConts,max(nocc,1),3,*)
+real(8),allocatable :: Bl(:,:,:), Bt(:), Racc(:,:)
+integer :: i1, j1, d1, d2, yy, oo
 
 integer :: ish,jsh,ksh,di,dj,dk,p,q,r,a,tid,nth,mu,nu,N3,maxdo,maxda,ncol
 integer :: atomI,atomJ,atomK,offi,offj,offP
@@ -696,11 +716,62 @@ maxda = 0
 do ksh = nBases,nshb-1
    maxda = max(maxda, cgto_engine(ksh, basDF))
 enddo
-Jx = 0.0d0
+if (nocc .eq. 0) Jx(:,:,:,1:natoms) = 0.0d0
 if (use_cache) call threec2e_optimizer_engine(opt_base, atm, size(atm,2), basDF, nshb, envDF)
 call df_mdj_jx_prepare(cvec, Hmd, md_ok)
 call threec2e_ip1_optimizer_engine(opt_ip1, atm, size(atm,2), basDF, nshb, envDF)
 call threec2e_ip2_optimizer_engine(opt_ip2, atm, size(atm,2), basDF, nshb, envDF)
+if (nocc .gt. 0) then
+!$omp parallel default(shared) &
+!$omp&   private(ish,jsh,ksh,di,dj,dk,p,q,r,a,atomK,offi,offj,offP,shls,buf,ns,v,mu,nu,T,S12,atomI,atomJ, &
+!$omp&           bnP,uTg,ncol,SAm,SBm,SKm,Klist,nKm,kk,nrm,Bl,Bt,Racc,i1,j1,d1,d2,yy,oo)
+allocate(buf(maxdo*maxdo*maxda*3), T(maxdo*maxdo,N3), S12(maxdo*maxdo,3,2))
+allocate(bnP(maxdo*maxdo,nContsAux), uTg(N3,nContsAux))
+allocate(SAm(maxdo*maxdo*3), SBm(maxdo*maxdo*3), SKm(maxdo*maxdo*3*natoms), Klist(natoms))
+allocate(Bl(maxdo,maxdo,N3), Bt(maxdo*N3*maxdo), Racc(maxdo*N3,nocc))
+!$omp do schedule(dynamic)
+do ish = nBases-1,0,-1
+   d1 = cgto_engine(ish, basDF)
+   Racc(1:d1*N3,:) = 0.0d0
+   do jsh = 0,nBases-1
+      i1 = max(ish, jsh) ; j1 = min(ish, jsh)
+      if (schwarz_bound(i1,j1) .lt. SCHWARZ_CUTOFF) cycle
+      call jx_pair_block(i1, j1, Bl, buf, T, S12, bnP, uTg, SAm, SBm, SKm, Klist)
+      d2 = cgto_engine(jsh, basDF)
+      if (jsh .le. ish) then
+         do q = 1,d2
+            do yy = 1,N3
+               do p = 1,d1
+                  Bt(p + d1*(yy-1) + d1*N3*(q-1)) = Bl(p,q,yy)
+               enddo
+            enddo
+         enddo
+      else
+         do q = 1,d2
+            do yy = 1,N3
+               do p = 1,d1
+                  Bt(p + d1*(yy-1) + d1*N3*(q-1)) = Bl(q,p,yy)
+               enddo
+            enddo
+         enddo
+      endif
+      call dgemm('N','N',d1*N3,nocc,d2,1.0d0,Bt,d1*N3,Cocc(ao_offset0(jsh)+1,1),nConts,1.0d0,Racc,maxdo*N3)
+   enddo
+   offi = ao_offset0(ish)
+   do oo = 1,nocc
+      do yy = 1,N3
+         r = mod(yy-1,3) + 1 ; a = (yy-1)/3 + 1
+         do p = 1,d1
+            JxC(offi+p,oo,r,a) = Racc(p + d1*(yy-1), oo)
+         enddo
+      enddo
+   enddo
+enddo
+!$omp end do
+deallocate(buf, T, S12, bnP, uTg, Bl, Bt, Racc)
+deallocate(SAm, SBm, SKm, Klist)
+!$omp end parallel
+else
 !$omp parallel default(shared) &
 !$omp&   private(ish,jsh,ksh,di,dj,dk,p,q,r,a,atomK,offi,offj,offP,shls,buf,ns,v,mu,nu,T,S12,atomI,atomJ, &
 !$omp&           bnP,uTg,ncol,SAm,SBm,SKm,Klist,nKm,kk,nrm)
@@ -800,7 +871,9 @@ enddo
 deallocate(buf, T, S12, bnP, uTg)
 if (md_ok) deallocate(SAm, SBm, SKm, Klist)
 !$omp end parallel
+endif
 tj(3) = omp_get_wtime()-tj0 ; tj0 = omp_get_wtime()
+if (nocc .eq. 0) then
 !$omp parallel do private(a,r,nu,mu) collapse(2)
 do a = 1,natoms
    do r = 1,3
@@ -812,6 +885,7 @@ do a = 1,natoms
    enddo
 enddo
 !$omp end parallel do
+endif
 call cintdel_optimizer(opt_base)
 call cintdel_optimizer(opt_ip1)
 call cintdel_optimizer(opt_ip2)
@@ -822,7 +896,99 @@ block
       if (engine_verbose .ge. 2) print '(A,4F8.2)', ' DFJ FOCK timing: pass1 / metric+u / Jx pass / mirror:', tj(1:4)
 end block
 call prof_stop("hess_df_j_fock")
-end subroutine integrals_df_j_fock_deriv
+
+contains
+
+subroutine jx_pair_block(ish, jsh, Bl, buf, T, S12, bnP, uTg, SAm, SBm, SKm, Klist)
+integer,intent(in) :: ish, jsh
+real(8),intent(inout) :: Bl(maxdo,maxdo,N3), buf(*), T(maxdo*maxdo,N3), S12(maxdo*maxdo,3,2)
+real(8),intent(inout) :: bnP(maxdo*maxdo,nContsAux), uTg(N3,nContsAux), SAm(*), SBm(*), SKm(*)
+integer,intent(inout) :: Klist(*)
+integer :: di, dj, dk, p, q, r, a, atomI, atomJ, atomK, offi, offj, offP, ksh, ncol, kk, nKm, shls(4)
+real(8) :: ns, v
+di = cgto_engine(ish, basDF); offi = ao_offset0(ish); atomI = basDF(1,ish+1) + 1
+dj = cgto_engine(jsh, basDF); offj = ao_offset0(jsh); atomJ = basDF(1,jsh+1) + 1
+Bl(1:di,1:dj,:) = 0.0d0
+S12(1:di*dj,:,:) = 0.0d0
+ncol = 0
+do ksh = nBases,nshb-1
+   dk = cgto_engine(ksh, basDF); atomK = basDF(1,ksh+1) + 1; offP = aux_offset0(ksh)
+   if (schwarz_bound(ish,jsh)*aux_shell_bound(ksh-nBases+1) .lt. SCHWARZ_CUTOFF) cycle
+   shls(1) = ish; shls(2) = jsh; shls(3) = ksh
+   call threec2e_engine(buf, shls, atm, size(atm,2), basDF, nshb, envDF, opt_base)
+   do r = 1,dk; do q = 1,dj; do p = 1,di
+      ns = NorVEC(offi+p)*NorVEC(offj+q)*NorVECAux(offP+r)
+      bnP((q-1)*di+p,ncol+r) = buf(((r-1)*dj+(q-1))*di+p)*ns
+   enddo; enddo; enddo
+   uTg(:,ncol+1:ncol+dk) = uT(:,offP+1:offP+dk)
+   ncol = ncol + dk
+   if (md_ok) cycle
+   call threec2e_ip1_engine(buf, shls, atm, size(atm,2), basDF, nshb, envDF, opt_ip1)
+   do a = 1,3
+      do r = 1,dk; do q = 1,dj; do p = 1,di
+         ns = NorVEC(offi+p)*NorVEC(offj+q)*NorVECAux(offP+r)
+         S12((q-1)*di+p,a,1) = S12((q-1)*di+p,a,1) &
+            + buf(((r-1)*dj+(q-1))*di+p+(a-1)*di*dj*dk)*ns*cvec(offP+r)
+      enddo; enddo; enddo
+   enddo
+   call threec2e_ip2_engine(buf, shls, atm, size(atm,2), basDF, nshb, envDF, opt_ip2)
+   do a = 1,3
+      do r = 1,dk; do q = 1,dj; do p = 1,di
+         ns = NorVEC(offi+p)*NorVEC(offj+q)*NorVECAux(offP+r)
+         v = buf(((r-1)*dj+(q-1))*di+p+(a-1)*di*dj*dk)*ns*cvec(offP+r)
+         Bl(p,q,a+3*(atomK-1)) = Bl(p,q,a+3*(atomK-1)) - v
+         S12((q-1)*di+p,a,2) = S12((q-1)*di+p,a,2) + v
+      enddo; enddo; enddo
+   enddo
+enddo
+if (md_ok) then
+   call df_mdj_jx_pair(ish, jsh, Hmd, natoms, SAm, SBm, nKm, Klist, SKm)
+   do a = 1,3
+      do q = 1,dj
+         do p = 1,di
+            ns = NorVEC(offi+p)*NorVEC(offj+q)
+            Bl(p,q,a+3*(atomI-1)) = Bl(p,q,a+3*(atomI-1)) + SAm((a-1)*di*dj+(q-1)*di+p)*ns
+            Bl(p,q,a+3*(atomJ-1)) = Bl(p,q,a+3*(atomJ-1)) + SBm((a-1)*di*dj+(q-1)*di+p)*ns
+         enddo
+      enddo
+   enddo
+   do kk = 1,nKm
+      atomK = Klist(kk) + 1
+      do a = 1,3
+         do q = 1,dj
+            do p = 1,di
+               ns = NorVEC(offi+p)*NorVEC(offj+q)
+               Bl(p,q,a+3*(atomK-1)) = Bl(p,q,a+3*(atomK-1)) - SKm((kk-1)*3*di*dj+(a-1)*di*dj+(q-1)*di+p)*ns
+            enddo
+         enddo
+      enddo
+   enddo
+endif
+if (ncol .gt. 0) then
+   call dgemm('N','T',di*dj,N3,ncol,1.0d0,bnP,maxdo*maxdo,uTg,N3,0.0d0,T,maxdo*maxdo)
+else
+   T(1:di*dj,:) = 0.0d0
+endif
+if (.not. md_ok) then
+   do a = 1,3
+      do q = 1,dj
+         do p = 1,di
+            Bl(p,q,a+3*(atomI-1)) = Bl(p,q,a+3*(atomI-1)) - S12((q-1)*di+p,a,1)
+            Bl(p,q,a+3*(atomJ-1)) = Bl(p,q,a+3*(atomJ-1)) + S12((q-1)*di+p,a,1) + S12((q-1)*di+p,a,2)
+         enddo
+      enddo
+   enddo
+endif
+do r = 1,N3
+   do q = 1,dj
+      do p = 1,di
+         Bl(p,q,r) = Bl(p,q,r) - T((q-1)*di+p, r)
+      enddo
+   enddo
+enddo
+end subroutine jx_pair_block
+
+end subroutine dfj_fock_deriv_impl
 
 module subroutine hessian_dfj_read_density(nConts, fname, P)
 implicit none

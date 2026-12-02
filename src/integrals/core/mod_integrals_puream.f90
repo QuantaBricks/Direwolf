@@ -601,6 +601,58 @@ else
 endif
 end subroutine twoe_ip1_optimizer_engine
 
+module subroutine twoe_ip123_engine(buf, shls, atm, natm, bas, nbas, env, opt)
+implicit none
+real(8) :: buf(*)
+integer :: shls(4)
+integer :: atm(*)
+integer,intent(in) :: natm
+integer :: bas(*)
+integer,intent(in) :: nbas
+real(8) :: env(*)
+integer(8),intent(in) :: opt
+if (engine_puream) then
+   call cint2e_ip123_sph(buf, shls, atm, natm, bas, nbas, env, opt)
+else
+   call cint2e_ip123_cart(buf, shls, atm, natm, bas, nbas, env, opt)
+endif
+end subroutine twoe_ip123_engine
+
+module subroutine twoe_ip123_grad_engine(acc, gam, shls, atm, natm, bas, nbas, env, opt, rc)
+implicit none
+real(8) :: acc(12)
+real(8) :: gam(*)
+integer :: shls(4)
+integer :: atm(*)
+integer,intent(in) :: natm
+integer :: bas(*)
+integer,intent(in) :: nbas
+real(8) :: env(*)
+integer(8),intent(in) :: opt
+integer,intent(out) :: rc
+integer,external :: cint2e_ip123_grad_sph, cint2e_ip123_grad_cart
+if (engine_puream) then
+   rc = cint2e_ip123_grad_sph(acc, gam, shls, atm, natm, bas, nbas, env, opt)
+else
+   rc = cint2e_ip123_grad_cart(acc, gam, shls, atm, natm, bas, nbas, env, opt)
+endif
+end subroutine twoe_ip123_grad_engine
+
+module subroutine twoe_ip123_optimizer_engine(opt, atm, natm, bas, nbas, env)
+implicit none
+integer(8),intent(out) :: opt
+integer :: atm(*)
+integer,intent(in) :: natm
+integer :: bas(*)
+integer,intent(in) :: nbas
+real(8) :: env(*)
+if (engine_puream) then
+   call cint2e_ip123_sph_optimizer(opt, atm, natm, bas, nbas, env)
+else
+   call cint2e_ip123_cart_optimizer(opt, atm, natm, bas, nbas, env)
+endif
+end subroutine twoe_ip123_optimizer_engine
+
 module subroutine ovlp1e_ipip_engine(buf, shls, atm, natm, bas, nbas, env, opt)
 implicit none
 real(8) :: buf(*)

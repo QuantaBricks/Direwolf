@@ -190,6 +190,19 @@ void CINTall_2e_optimizer(CINTOpt **opt, FINT *ng,
                 4, 6, ng, atm, natm, bas, nbas, env);
 }
 
+/* same as CINTall_2e_optimizer, with the caller's EnvVars initializer for the
+ * cached g index (an operator that changes the Rys root count changes the
+ * g strides the index points into) */
+void CINTall_2e_optimizer_finit(CINTOpt **opt, FINT *ng, void (*finit)(),
+                                FINT *atm, FINT natm, FINT *bas, FINT nbas, double *env)
+{
+        CINTinit_2e_optimizer(opt, atm, natm, bas, nbas, env);
+        CINTOpt_setij(*opt, ng, atm, natm, bas, nbas, env);
+        CINTOpt_set_non0coeff(*opt, atm, natm, bas, nbas, env);
+        gen_idx(*opt, finit, &CINTg2e_index_xyz,
+                4, 6, ng, atm, natm, bas, nbas, env);
+}
+
 void CINTall_3c2e_optimizer(CINTOpt **opt, FINT *ng,
                             FINT *atm, FINT natm, FINT *bas, FINT nbas, double *env)
 {

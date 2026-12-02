@@ -6,6 +6,7 @@
 subroutine guess(info,Gtype,Pa_chk,Pb_chk)
 
 use MOL_info
+use mod_meminfo, only: mem_mark
 use mod_vv10, only: vv10_active_now, vv10_dynamic
     implicit none
 INCLUDE 'parameter.h'
@@ -25,6 +26,7 @@ INCLUDE 'parameter.h'
     allocate(eLev_a(nConts),eLev_b(nConts))
     Pa = 0
     Pb = 0
+    call mem_mark("guess: after C/F/P allocate and Pa=Pb=0", engine_verbose)
     if (Gtype .eq. 1) then
       print *,"pseudo Huckel initial guess"
       do i = 1,nconts
@@ -92,6 +94,7 @@ end subroutine
 
 subroutine guess_sad(info)
 use MOL_info
+use mod_meminfo, only: mem_mark
 use mod_integrals, only: compute_atomic_density, engine_harris_guess
 implicit none
 INCLUDE 'parameter.h'
@@ -141,6 +144,7 @@ enddo
 allocate(Pa_sad(nconts,nconts),Pb_sad(nconts,nconts))
 Pa_sad = 0.0d0
 Pb_sad = 0.0d0
+call mem_mark("guess_sad: after Fa_gwh and Pa_sad/Pb_sad", engine_verbose)
 
 off = 0
 do ia = 1,natoms
@@ -213,6 +217,7 @@ do ia = 1,natoms
    off = off + cnt
 enddo
 deallocate(Fa_gwh)
+call mem_mark("guess_sad: after the atom loop", engine_verbose)
 
 Pa = Pa_sad
 Pb = Pb_sad
@@ -220,6 +225,7 @@ Fa = 0.0d0
 Fb = 0.0d0
 C_a = 0.0d0
 C_b = 0.0d0
+call mem_mark("guess_sad: before scf_build_fock", engine_verbose)
 call scf_build_fock(Pa_sad, Pb_sad, .false., 0, 0.0d0, Exc_dummy, E_dummy, dft_dt_dummy, .false.)
 deallocate(Pa_sad,Pb_sad)
 

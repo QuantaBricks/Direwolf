@@ -6,9 +6,10 @@
 module mod_fixq
 implicit none
 private
-public :: to_q, from_q
+public :: to_q, from_q, to_q8, from_q8
 
 real(8), parameter :: S32 = 4294967296.0d0
+real(8), parameter :: S40 = 1099511627776.0d0
 
 contains
 
@@ -29,5 +30,15 @@ hi = int(shifta(q, 32), 8)
 lo = int(iand(q, int(z'FFFFFFFF',16)), 8)
 from_q = (real(hi,8) + real(lo,8)/S32)/S32
 end function from_q
+
+elemental integer(8) function to_q8(x)
+real(8), intent(in) :: x
+to_q8 = int(x*S40, 8)
+end function to_q8
+
+elemental real(8) function from_q8(q)
+integer(8), intent(in) :: q
+from_q8 = real(q,8)/S40
+end function from_q8
 
 end module mod_fixq

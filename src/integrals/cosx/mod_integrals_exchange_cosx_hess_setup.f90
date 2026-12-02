@@ -320,8 +320,10 @@ enddo
 deallocate(Sall, bord, bcst)
 if (verbose) print '(A,3F9.2,A,F7.4)', " COSX HESS S^y (thread-s): AO / w^y dsyrk+scatter / x^y rows:", st(1:3), &
       "   frac (g,y) |dw| max|x|^2 >= 1e-14:", st(6)/max(st(5),1.0d0)
+if (verbose) flush(6)
 if (verbose) print '(A,3F8.3,A,2F8.3,A,I0,A)', " COSX HESS S^y wall: zero / block loop / merge+sym:", tw(1:3), &
       "   thread busy max/min", bmx, bmn, "   (", nab, " atoms per range)"
+if (verbose) flush(6)
 end subroutine hess_snum_first
 
 module subroutine hess_fit_py(Sin, Pout)

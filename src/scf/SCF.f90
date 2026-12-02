@@ -8,7 +8,7 @@ subroutine SCFcycle(info,Emax,Pmax,itmax,iconv_out,econv_out,do_force,hi_reconve
 use MOL_info
 use mod_integrals, only: integrals_build_coulomb, integrals_set_accuracy, cosx_force_hi_grid, &
                          cosx_promote_md, near_singular_overlap, cosx_set_force_kscreen, &
-                         incr_since_full, incr_full_period, cosx_all_hi, cosx_all_hi_force
+                         incr_since_full, incr_full_period, cosx_all_hi, cosx_all_hi_force, engine_use_df_j
 use mod_exchange, only: HF_exchange_frac, exchange_build, cosx_enabled
 use mod_density_fitting, only: df_build_coulomb
 use mod_profile, only: prof_start, prof_stop
@@ -41,7 +41,9 @@ INCLUDE 'parameter.h'
 
     integer    :: DIIS_MAX,diis_n
     logical    :: hi_frozen, hi_rebase, fz_phase, hi_stage_done
-    logical    :: newton_announced
+    logical    :: newton_announced, newton_verified, jfull_done, jfull_sp
+    real(8),allocatable :: dFa_rj0(:,:), dFb_rj0(:,:)
+    integer,parameter :: NEWTON_VERIFY_ITER = 20
     real(8)    :: Emax_eff, Pmax_eff, cosx_lo_pmax, e_noise_floor
     logical    :: hi_reconv
     logical,parameter :: COSX_ALL_HI_RUN = .false., COSX_HI_RECONVERGE = .false.
@@ -118,6 +120,8 @@ INCLUDE 'parameter.h'
     hi_rebase = .false.
     fz_phase = .false.
     newton_announced = .false.
+    newton_verified = .false.
+    jfull_done = .false.
     hi_stage_done = .false.
     dE_fz = 0
     cosx_lo_pmax = 1.0d-5
@@ -290,6 +294,23 @@ INCLUDE 'parameter.h'
         enddo
 
         Prms = (Prms/((nconts+1)*nconts/2))**0.5
+        if (near_singular_overlap) then
+           block
+              real(8),allocatable :: Tm(:,:)
+              real(8) :: tr
+              integer :: ii, jj
+              allocate(Tm(nconts,nconts))
+              call dgemm('N','N',nconts,nconts,nconts,1.0d0,Pc,nconts,S,nconts,0.0d0,Tm,nconts)
+              tr = 0.0d0
+              do jj = 1,nconts
+                 do ii = 1,nconts
+                    tr = tr + Tm(ii,jj)*Tm(jj,ii)
+                 enddo
+              enddo
+              Prms = min(Prms, sqrt(max(tr,0.0d0))/dble(nconts))
+              deallocate(Tm)
+           end block
+        endif
         if (iter .le. itmax) prms_h(iter) = Prms
         call system_clock(wc6)
         if (.not. engine_quiet) then
@@ -318,8 +339,55 @@ INCLUDE 'parameter.h'
         e_noise_floor = 0.0d0
         Emax_eff = max(Emax_eff, e_noise_floor)
         if (econv_out.le.Emax_eff .and. Prms.le.Pmax_eff) then
+            if (.not. newton_verified .and. .not. soscf_active .and. newton_start_iter .ne. 0 .and. iter .ge. NEWTON_VERIFY_ITER &
+                .and. .not. fz_phase .and. .not. cosx_force_hi_grid) then
+               newton_verified = .true.
+               newton_start_iter = iter + 1
+               if (.not. engine_quiet) print '(2X,A,I3,A)', 'Convergence reached at cycle ', iter, &
+                  ' after many DIIS cycles: checking it with a Newton-CG step'
+               E = E_n+E_rep
+               Pa = Pa_n
+               if (multi .eq. 1) then
+                  Pb = Pa_n
+               else
+                  Pb = Pb_n
+               endif
+               deallocate(Pa_n)
+               deallocate(Pb_n)
+               iter = iter + 1
+               cycle
+            endif
              if (.not. engine_quiet) &
                 print '("Convergence: dE=",ES10.3," Hartree, dP=",ES10.3)',E_n+E_rep-E,Prms
+            jfull_sp = .false.
+            if (.not. jfull_done .and. .not. jfull_sp .and. incr_since_full .gt. 0 .and. engine_use_df_j) then
+               jfull_done = .true.
+               allocate(dFa_rj0(nconts,nconts), dFb_rj0(nconts,nconts))
+               dFa_rj0 = -Fa
+               dFb_rj0 = -Fb
+               incr_since_full = incr_full_period
+               if (multi .eq. 1) then
+                  call scf_build_fock(Pa_n, Pa_n, diis_debug, iter, Prms, Exc, E_n, dft_dt, do_force)
+               else
+                  call scf_build_fock(Pa_n, Pb_n, diis_debug, iter, Prms, Exc, E_n, dft_dt, do_force)
+               endif
+               dFa_rj0 = dFa_rj0 + Fa
+               dFb_rj0 = dFb_rj0 + Fb
+               call diis_shift_history(nconts, multi, dFa_rj0, dFb_rj0, S, X, diis_n, DIIS_MAX, &
+                                       diis_Fa, diis_Fb, diis_Pa, diis_Pb, diis_ea, diis_eb)
+               deallocate(dFa_rj0, dFb_rj0)
+               E = E_n+E_rep
+               Pa = Pa_n
+               if (multi .eq. 1) then
+                  Pb = Pa_n
+               else
+                  Pb = Pb_n
+               endif
+               deallocate(Pa_n)
+               deallocate(Pb_n)
+               iter = iter + 1
+               cycle
+            endif
             if (cosx_enabled .and. fz_phase) then
                fz_phase = .false.
                hi_stage_done = .true.
@@ -353,6 +421,8 @@ INCLUDE 'parameter.h'
             endif
             if (cosx_enabled .and. .not. hi_stage_done .and. .not. cosx_force_hi_grid) then
                cosx_force_hi_grid = .true.
+               if (engine_verbose .ge. 2) print '(A,L2)', ' COSX hi grid: SCF re-converged on it for the gradient:', &
+                  (do_force .or. hi_reconverge) .and. hi_reconv
                if (do_force) call cosx_set_force_kscreen(.true.)
                hi_rebase = (do_force .or. hi_reconverge) .and. hi_reconv .and. diis_n .gt. 0 .and. .not. COSX_HI_FLUSH
                if (hi_rebase) then

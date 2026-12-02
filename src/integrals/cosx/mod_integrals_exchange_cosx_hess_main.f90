@@ -37,6 +37,7 @@ real(8) :: tpre, tint, tloop, tpost, tq1, tq2, tdns, tq3, ts(10), tsq, te1, te2,
 real(8) :: tkx(6), ncol_ar, nptall
 real(8),allocatable :: sw(:)
 integer :: nbh, nch, ich, cb
+integer :: nch_dev, nch_cpu
 integer :: nseg, s0, nsg
 integer :: acap, nsa, nbsc, ic, jc
 integer :: kvcap
@@ -52,7 +53,7 @@ integer,allocatable :: t5si(:), t5sj(:), t5ix(:), t5acc(:)
 logical :: hcon, chunk_ok
 integer :: nhc
 integer,allocatable :: hcsi(:), hcsj(:), hcpar(:)
-real(8),allocatable :: hcG(:), hcGt(:), hcTk(:), hcTm(:), hceps(:), hcXK(:,:,:)
+real(8),allocatable :: hcG(:), hcGt(:), hcTk(:), hcTm(:), hceps(:), hcXK(:,:,:,:)
 
 if (.not. (want_kx .and. kproj .and. lowrank)) then
    print *, "cosx hess_main_pass: needs dK/dR.C with the occupied coefficients (D = C C^T),"
@@ -93,6 +94,12 @@ do si = 0,nBases-1
    enddo
 enddo
 nbh = BATCH
+block
+   real(8) :: narr
+   narr = 4.0d0
+   nbh = int(min(dble(nbh), 2.0d9/(narr*8.0d0*dble(nop)*dble(N3)*dble(ns)*dble(omp_get_max_threads()))))
+   nbh = max(32, nbh)
+end block
 call get_environment_variable("ENGINE_COSX_HESS_BLKPTS", envs2)
 if (len_trim(envs2) .gt. 0) read(envs2,*) nbh
 nch = 0
@@ -115,7 +122,7 @@ if (trim(envs2) .eq. "1") psub = fit
 allocate(XKsum(n,nop,N3,ns))
 !$omp parallel do private(yy) schedule(static)
 do yy = 1,N3
-   XKsum(:,:,yy,:) = 0_16
+   XKsum(:,:,yy,:) = 0_8
 enddo
 !$omp end parallel do
 allocate(xklk((N3+7)/8))
@@ -129,6 +136,7 @@ if (fit) then
    enddo
 endif
 use_t5g = .false.
+nch_dev = 0 ; nch_cpu = 0
 !$omp parallel default(shared) &
 !$omp&  private(t5on,nt5,q5,t5si,t5sj,t5ix,t5acc,hcon,chunk_ok,nhc,hcsi,hcsj,hcpar,hcG,hcGt,hcTk,hcTm,hceps,hcXK) &
 !$omp&  private(ich,xb,x1b,x2b,wv,bv,av,Gv,Gtv,hv,htv,Psi,kv,mv,kp,mp,epsy,Hp,Hpp) &
@@ -156,9 +164,8 @@ allocate(dbpp(BATCH*maxd*maxd*9), dbvp(BATCH*maxd*maxd*9), dbpp2(BATCH*maxd*maxd
 allocate(int_cache(INT_CACHE_SIZE), Fmax(0:nBases-1), Tmax(0:nBases-1))
 allocate(Fu(0:nBases-1), Tu(0:nBases-1))
 mrhs = 2 + 2*N3
-allocate(Abuf(max(acap, n*n*nseg)), pok(cosx_ext_ptr(nBases)), pd2(cosx_ext_ptr(nBases)), &
+allocate(pok(cosx_ext_ptr(nBases)), pd2(cosx_ext_ptr(nBases)), &
          shon(0:nBases-1), aoc(n), slist(n))
-allocate(Rg(n,mrhs,NGRP), Og(n,mrhs,NGRP))
 allocate(Csl(n,nop,ns), Bg(nop,N3), bnm(BATCH,N3,ns))
 allocate(env_g(size(env) + 3*BATCH))
 env_g(1:size(env)) = env(1:size(env))
@@ -185,7 +192,6 @@ do ich = 1,nch
    nptall = nptall + nb
    allocate(bv(nb,n,ns), av(nb,n,ns), Gv(nb,n,ns), Gtv(nb,n,ns))
    allocate(B1C(nb,nop,N3,ns), A1C(nb,nop,N3,ns), XAv(nb,nop,ns))
-   if (.not. psub) allocate(KCc(nb,N3,nop,ns), MCc(nb,N3,nop,ns))
    allocate(kp(nb,n,3,ns), mp(nb,n,3,ns))
    do is = 1,ns
       allocate(XPa(nb,nop,1))
@@ -289,7 +295,6 @@ do ich = 1,nch
    nbsc = min(BATCH, acap/max(1,nsa*nsa))
    nbsc = max(nseg, (nbsc/nseg)*nseg)
    nbsc = min(nbsc, max(nseg, ((kvcap/max(1,2*N3*n*ns))/nseg)*nseg))
-   Asub(1:max(nsa,1),1:max(nsa,1),1:nbsc) => Abuf
    tq3 = omp_get_wtime()
    do is = 1,ns
       cms(is) = 0.0d0
@@ -304,11 +309,32 @@ do ich = 1,nch
       enddo
    enddo
    ts(2) = ts(2) + (omp_get_wtime() - tq3)
-   allocate(kv(nbsc,N3,n,ns), mv(nbsc,N3,n,ns))
    if (psub) allocate(KCc(nbsc,N3,nop,ns), MCc(nbsc,N3,nop,ns))
 
    chunk_ok = .false.
+   if (chunk_ok) then
+      !$omp atomic
+      nch_dev = nch_dev + 1
+   else
+      !$omp atomic
+      nch_cpu = nch_cpu + 1
+   endif
+   if (.not. psub) then
+      if (chunk_ok) then
+         allocate(KCc(1,1,1,ns), MCc(1,1,1,ns))
+      else
+         allocate(KCc(nb,N3,nop,ns), MCc(nb,N3,nop,ns))
+      endif
+   endif
 
+   if (chunk_ok) then
+      allocate(kv(1,1,1,ns), mv(1,1,1,ns))
+   else
+      allocate(kv(nbsc,N3,n,ns), mv(nbsc,N3,n,ns))
+      if (.not. allocated(Abuf)) allocate(Abuf(max(acap, n*n*nseg)))
+      if (.not. allocated(Rg)) allocate(Rg(n,mrhs,NGRP), Og(n,mrhs,NGRP))
+      Asub(1:max(nsa,1),1:max(nsa,1),1:nbsc) => Abuf
+   endif
    if (.not. chunk_ok) then
    do g0 = 0, nb-1, nbsc
    ng = min(nbsc, nb-g0)
@@ -635,7 +661,7 @@ do ich = 1,nch
       enddo
       if (chunk_ok) then
          do yy = 1,N3
-            epsy(:,yy) = hceps(nb*(yy-1)+1:nb*yy)
+            epsy(:,yy) = hceps(nb*N3*(is-1)+nb*(yy-1)+1:nb*N3*(is-1)+nb*yy)
          enddo
       else
       epsy = 0.0d0
@@ -735,12 +761,17 @@ block
       endif
    enddo
 end block
-deallocate(Hloc, gloc, buf, dbuf, dbuf2, dbpp, dbvp, dbpp2, int_cache, env_g, Fmax, Tmax, Fu, Tu, Abuf, Rg, Og)
+deallocate(Hloc, gloc, buf, dbuf, dbuf2, dbpp, dbvp, dbpp2, int_cache, env_g, Fmax, Tmax, Fu, Tu)
+if (allocated(Abuf)) deallocate(Abuf)
+if (allocated(Rg)) deallocate(Rg, Og)
 nullify(Asub)
 deallocate(pok, pd2, shon, aoc, slist, Csl, Bg, bnm)
 if (allocated(Zloc)) deallocate(Zloc)
 deallocate(XWloc)
 !$omp end parallel
+if (verbose) print '(A,I8,A,I8,A,I5,A)', " COSX HESS main pass: chunks on the card", nch_dev, ", on the CPU", nch_cpu, &
+      "  (", nbh, " points per chunk)"
+if (verbose) flush(6)
 deallocate(sqa, ch_ib, ch_st, ch_nb)
 block
    real(8),allocatable :: XKr(:,:,:)
@@ -749,7 +780,7 @@ block
    do is = 1,ns
       do y0 = 1,N3,8
          ny = min(8, N3-y0+1)
-         XKr(:,:,1:ny) = from_q(XKsum(:,:,y0:y0+ny-1,is))
+         XKr(:,:,1:ny) = from_q8(XKsum(:,:,y0:y0+ny-1,is))
          call dgemm('T','N',n,nop*ny,n,1.0d0,Pt,n,XKr,n,1.0d0,Kx(1,1,y0,is),n)
       enddo
    enddo

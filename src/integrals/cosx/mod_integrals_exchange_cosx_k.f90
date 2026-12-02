@@ -6,7 +6,7 @@
 submodule (mod_integrals:exchange_cosx_impl) exchange_cosx_k_impl
 contains
 module subroutine integrals_build_exchange_cosx(nConts, Da, Db, Ka, Kb, need_force)
-use omp_lib, only: omp_get_wtime, omp_get_thread_num, omp_get_num_threads
+use omp_lib, only: omp_get_wtime, omp_get_thread_num, omp_get_num_threads, omp_get_max_threads
 use MOL_info, only: engine_verbose
 use iso_c_binding, only: c_int, c_double
 implicit none
@@ -29,6 +29,7 @@ integer :: ib, nblocks, bstart, nb, g
 real(8) :: tw_a, tw_b, tw_c, tw_d
 real(8) :: tk(6), tk0, tk_tot(6)
 logical :: kdev
+integer :: nthr_k
 real(8),allocatable :: sgn_b(:)
 integer :: si, sj, di, dj, i, j, ao_i, ao_j, maxd, sj_idx
 integer :: shls1e(4), off_grids
@@ -65,6 +66,8 @@ logical :: same_spin
 real(8) :: kscreen_use
 integer(8) :: dbg_t0, dbg_t1, dbg_tick_local
 integer(8) :: dbg_g_local, ktm_lib, ktm_g, ktm_rate
+integer(8) :: ktm_cls_t(0:15), ktm_cls_n(0:15)
+integer :: ktm_lc
 real(8) :: ktm_w0
 logical :: ktm_on
 real(8) :: xmax_this_call, xmax_local
@@ -328,8 +331,9 @@ tk_tot = 0.0d0
 skip_total = 0
 n_geo_total = 0; n_schwarz_total = 0; n_calls_total = 0
 skip_pts_total = 0
-ktm_on = .false.
+ktm_on = engine_verbose .ge. 2
 ktm_lib = 0_8 ; ktm_g = 0_8
+ktm_cls_t = 0_8 ; ktm_cls_n = 0_8
 ktm_w0 = omp_get_wtime()
 k_contract = .false.
 nvk = 0
@@ -343,8 +347,9 @@ endif
 call cosx_note_rss('K build, before the card set-up')
 tw_b = omp_get_wtime()
 kdev = .false.
+nthr_k = omp_get_max_threads()
 call cosx_note_rss('K build, before the threads')
-!$omp parallel default(shared) &
+!$omp parallel num_threads(nthr_k) default(shared) &
 !$omp&   private(ib,bstart,nb,g,si,sj,di,dj,i,j,ao_i,ao_j,shls1e,off_grids,nij,wij) &
 !$omp&   private(coor_batch,w_batch,Xb,val1_dummy,Fa,Fb,Ga,Gb,env_g,buf,int_cache,Ka_local,Kb_local,Qb) &
 !$omp&   private(F_gmax,x_block_max,k_bound,pair_bound,sj_idx,xmax_local,skip_local,local_D_max,kk,skip_pts_local) &
@@ -648,6 +653,13 @@ do ib = 0,nblocks-1
          call grids1e_engine_cached(buf, shls1e, atm, size(atm,2), bas, nBases, env_g, 0_8, int_cache)
          call system_clock(dbg_t1)
          dbg_tick_local = dbg_tick_local + (dbg_t1-dbg_t0)
+         if (ktm_on) then
+            ktm_lc = min(15, bas(2,si+1) + bas(2,sj+1))
+            !$omp atomic
+            ktm_cls_t(ktm_lc) = ktm_cls_t(ktm_lc) + (dbg_t1-dbg_t0)
+            !$omp atomic
+            ktm_cls_n(ktm_lc) = ktm_cls_n(ktm_lc) + 1
+         endif
          do j = 1,dj
             ao_j = cosx_ao_offset(sj) + j
             do i = 1,di
@@ -842,6 +854,11 @@ if (ktm_on) then
    print '(A,I1,A,F8.3,A,F9.3,A,F9.3)', " COSX K TIMING stage=",stage_now," wall=", &
          omp_get_wtime()-ktm_w0, "  libcint(thr-s)=", dble(ktm_lib)/dble(ktm_rate), &
          "  G-loop(thr-s)=", dble(ktm_g)/dble(ktm_rate)
+   do ktm_lc = 0,15
+      if (ktm_cls_n(ktm_lc) .gt. 0) &
+         print '(A,I2,A,I10,A,F9.3)', "   COSX K class li+lj=", ktm_lc, "  calls=", ktm_cls_n(ktm_lc), &
+               "  libcint(thr-s)=", dble(ktm_cls_t(ktm_lc))/dble(ktm_rate)
+   enddo
    call flush(6)
 endif
 

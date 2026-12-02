@@ -394,12 +394,14 @@ dK/dR.C").
 
 ## Hessian findings and known gaps (2026-09-30)
 
-- **VV10 (wB97M-V, wB97X-V, B97M-V) Hessian is not implemented.** The analytic
-  Hessian runs without error but omits the second derivative of E_VV10, and now
-  prints a WARNING. Methylamine, wB97M-V/def2-SVP, RIJCOSX: analytic vs finite
-  difference of the analytic gradient differs by up to 13.9 cm-1 (mid-range
-  modes 1300-1650); the no-VV10 wB97X-D noise baseline is 7.8 cm-1, so the VV10
-  term is roughly 5-10 cm-1.
+- **Grid response of the semilocal XC Hessian** (2026-11-22, `src/xc/mod_xc_hess_gresp.f90`): moving
+  grid points and Becke weight derivatives, closed and open shell, LDA / GGA / meta-GGA, CPU, added to
+  the fixed-grid terms. Analytic against differences of the gradient, exact
+  J/K, SCF-grid force: 5e-4 before, 2e-7 after (9 printed digits of the force). The difference must be
+  taken with `ENGINE_NO_FORCE_DENSE=1`: a single-point force is on a denser grid than the SCF energy.
+  `ENGINE_XC_GRESP_TEST=1` checks it at fixed density.
+- **VV10 (wB97M-V, wB97X-V, B97M-V, VV10) Hessian** is analytic since 2026-11-22, closed
+  and open shell (`docs/VV10_HESSIAN.md`). Not with `vv10_nonself`.
 - **COSMO/CPCM electrostatic Hessian (gepol cavity, RHF and UHF)** is analytic:
   fixed-density second derivative of the stationary functional (charge response
   through the projected A^-1, tessera-centre and area Jacobians from the cavity
@@ -477,7 +479,7 @@ Omeprazole cation (doublet) PBE/6-311G* RI-J Freq: 344 s with the block
 CG (574 s with PCG; dense route > 20 min, 5.4 GB), 2.5 GB.
 Omeprazole with the block CG: PBE 147 s, B3LYP
 519 s.
-VV10 Hessian is not implemented (see "Hessian findings and known gaps").
+VV10 Hessian: implemented 2026-11-22, see `docs/VV10_HESSIAN.md`.
 
 ECPs in the Hessian (since 2026-09-29): ECP second derivatives and the ECP
 operator-centre first derivative were missing (CH3I def2-TZVPP vs pyscf

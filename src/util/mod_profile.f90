@@ -14,7 +14,7 @@ interface itoa
    module procedure itoa_i4, itoa_i8
 end interface itoa
 
-integer,parameter :: MAX_SECTIONS = 32
+integer,parameter :: MAX_SECTIONS = 64
 integer,parameter :: NAME_LEN = 32
 
 character(NAME_LEN) :: sec_name(MAX_SECTIONS)

@@ -19,7 +19,7 @@ public :: cphf_fock_deriv_atom, cpscf_match_scf_requested, cpscf_rij_mode, cpscf
 public :: cphf_debug_amat_batch_check
 public :: cphf_debug_batch_scaling
 public :: cpscf_use_vind_c, cpscf_vind_c, cpscf_dfj_response, cpscf_cosx_k
-public :: cpscf_ecp_centre, cpscf_lr_density_role, cphf_solve_vo_direct
+public :: cpscf_ecp_centre, cpscf_lr_density_role, cphf_solve_vo_direct, cpscf_shrink_rhs_pieces
 public :: cpscf_apb_rhf, cpscf_apb_amb_rhf, cpscf_apb_amb1_rhf, cpscf_response_begin, cpscf_response_end
 public :: cpscf_apb_amb_uhf, cpscf_response_begin_uks
 real(8),public :: cphf_t_amat = 0.0d0
@@ -34,6 +34,7 @@ real(8),public :: cphf_t_pass1 = 0.0d0
 real(8),public :: cphf_t_pass3 = 0.0d0
 real(8),allocatable,save :: cphf_voo_conn(:,:,:), cphf_voo_u(:,:,:)
 logical,save :: cphf_voo_track = .false., cphf_voo_ready = .false.
+logical,save :: cphf_rhs_scratch = .false.
 real(8),public :: cphf_t_mo = 0.0d0
 
 real(8),allocatable,save :: cpscf_xc_Ptot(:,:)
@@ -49,6 +50,8 @@ integer,save :: cpscf_ecp_atom = -1
 real(8),allocatable,save :: cpscf_ecp_E(:,:,:)
 real(8),allocatable,save :: cpscf_xc_Pa(:,:), cpscf_xc_Pb(:,:), cpscf_xc_vxca(:,:,:,:), cpscf_xc_vxcb(:,:,:,:)
 real(8),allocatable,save :: cpscf_dfj_jx(:,:,:,:)
+logical,save :: cpscf_dfj_proj = .false.
+real(8),allocatable,save :: cpscf_dfj_jxb(:,:,:,:)
 logical,save :: cpscf_force_dfj = .false.
 real(8),save :: cphf_conv_override = -1.0d0
 real(8),save :: cphf_omega2 = 0.0d0
@@ -207,7 +210,7 @@ implicit none
 integer,intent(in) :: nConts, nocc, nvir, npert
 real(8),intent(in) :: C_a(nConts,nConts), eLev_a(nConts)
 real(8),intent(in) :: HF_exchange_frac
-real(8),intent(in) :: RHSfix(nvir,nocc,npert)
+real(8),intent(inout) :: RHSfix(nvir,nocc,npert)
 real(8),intent(out) :: Uvo_all(nvir,nocc,npert)
 integer,intent(out) :: niter_total
 end subroutine cphf_solve_vo_direct
@@ -290,6 +293,21 @@ end subroutine cpscf_apb_amb1_rhf
 end interface
 
 contains
+
+subroutine cpscf_shrink_rhs_pieces()
+call shr(cpscf_cosx_kxa) ; call shr(cpscf_cosx_kxb)
+call shr(cpscf_dfj_jx) ; call shr(cpscf_dfj_jxb)
+call shr(cpscf_xc_vxco) ; call shr(cpscf_xc_vxca) ; call shr(cpscf_xc_vxcb)
+contains
+subroutine shr(a)
+real(8),allocatable,intent(inout) :: a(:,:,:,:)
+if (.not. allocated(a)) return
+if (size(a) .le. 1) return
+deallocate(a)
+allocate(a(1,1,1,1))
+a = 0.0d0
+end subroutine shr
+end subroutine cpscf_shrink_rhs_pieces
 
 subroutine cphf_fock_deriv_atom(nConts, ao_atom, iatom, ic, &
                                  dS, dHcore, dJi, dKa, HF_exchange_frac, Pa, Pb, &
@@ -388,7 +406,7 @@ if (allocated(cpscf_lr_dKa)) then
       deallocate(dK2a, dK2b)
    end block
 endif
-if (allocated(cpscf_dfj_jx)) dF_full = dF_full + cpscf_dfj_jx(:,:,ic,iatom)
+if (allocated(cpscf_dfj_jx) .and. .not. cpscf_dfj_proj) dF_full = dF_full + cpscf_dfj_jx(:,:,ic,iatom)
 if (allocated(cpscf_cosx_kxa) .and. .not. cpscf_cosx_kx_proj) &
    dF_full = dF_full - HF_exchange_frac*cpscf_cosx_kxa(:,:,ic,iatom)
 
@@ -541,6 +559,7 @@ use mod_integrals, only: integrals_build_coulomb_batch, integrals_build_coulomb_
                          integrals_build_exchange_cosx_batch_c
 use omp_lib, only: omp_get_wtime
 use mod_cosmo_hessian, only: cosmo_hess_active, cosmo_hess_vind_c
+use mod_meminfo, only: mem_window
 implicit none
 integer,intent(in) :: nConts, nbatch, nocc
 real(8),intent(in) :: HF_exchange_frac, Co(nConts,nocc)
@@ -550,7 +569,6 @@ real(8),allocatable :: Dch(:,:,:), Jch(:,:,:), KC(:,:,:)
 integer :: b, c0, nch
 real(8) :: tv0
 character(len=8) :: e1
-allocate(KC(nConts,nocc,nbatch))
 tv0 = omp_get_wtime()
 if (cpscf_dfj_response()) then
    call integrals_build_coulomb_df_batch_c(nConts, nbatch, Lf, nocc, Co, VC)
@@ -570,11 +588,12 @@ else
    deallocate(Dch, Jch)
 endif
 cphf_t_vj = cphf_t_vj + (omp_get_wtime() - tv0)
+call mem_window('CPSCF A X: J', engine_verbose)
 if (HF_exchange_frac == 0.0d0) then
-   deallocate(KC)
-if (cosmo_hess_active) call cosmo_hess_vind_c(nConts, nbatch, nocc, Co, Lf, VC)
+   if (cosmo_hess_active) call cosmo_hess_vind_c(nConts, nbatch, nocc, Co, Lf, VC)
    return
 endif
+allocate(KC(nConts,nocc,nbatch))
 tv0 = omp_get_wtime()
 call integrals_build_exchange_cosx_batch_c(nConts, nbatch, Lf, nocc, Co, KC)
 if (engine_verbose .ge. 2) print '(A,I0,A,F9.3,A)', " COSX BATCH_C nd=", nbatch, "  ", omp_get_wtime()-tv0, " s"
@@ -587,6 +606,7 @@ do b = 1,nbatch
 enddo
 !$omp end parallel do
 deallocate(KC)
+call mem_window('CPSCF A X: K', engine_verbose)
 if (cosmo_hess_active) call cosmo_hess_vind_c(nConts, nbatch, nocc, Co, Lf, VC)
 end subroutine cpscf_vind_c
 

@@ -28,6 +28,9 @@ INCLUDE 'parameter.h'
     real(8) :: SIG_CUTOFF
 
     real(8),allocatable :: dS(:,:,:),dHcore(:,:,:),dJi(:,:,:),dKa(:,:,:),dKb(:,:,:)
+    real(8),allocatable :: g2e_atoms(:,:,:)
+    logical :: g2e_combined
+    real(8) :: gw2(2)
     real(8),allocatable :: dKa_lr(:,:,:),dKb_lr(:,:,:)
     real(8),allocatable :: force_J_df(:,:),force_Ka_df(:,:),force_Kb_df(:,:)
     real(8),allocatable :: force_Ka_lr_df(:,:),force_Kb_lr_df(:,:)
@@ -74,6 +77,10 @@ INCLUDE 'parameter.h'
     logical :: xcf_done
     real(8),allocatable :: Pgat(:,:),Pgat_b(:,:),accf(:,:),accf_b(:,:)
     real(8),allocatable :: tauw(:)
+    real(8) :: sacc
+    integer :: iown
+    logical :: gresp
+    real(8),allocatable :: gresp_w(:,:)
     integer :: jj
 
 allocate( dS (nConts,nConts,3) )
@@ -81,13 +88,27 @@ allocate( dHcore (nConts,nConts,3))
 need_exact_family = (.not. engine_use_df_j) .or. &
                      ((.not. engine_use_df_k) .and. (.not. cosx_enabled))
 need_df_family = engine_use_df_j .or. (engine_use_df_k .and. .not. cosx_enabled)
+g2e_combined = .false.
 
 if (need_exact_family) then
    allocate( dJi (nConts,nConts,3) )
    allocate( dKa (nConts,nConts,3))
    allocate( dKb (nConts,nConts,3))
+   allocate( g2e_atoms(3,natoms,3) )
    call prof_start("force_2e_deriv")
-   call integrals_compute_force(nConts, Pa, Pb, dS, dHcore, dJi, dKa, dKb)
+   g2e_combined = .false.
+   block
+      character(len=8) :: esp
+      call get_environment_variable('ENGINE_FORCE_DENS', esp)
+      if (trim(esp) .eq. '1') g2e_combined = .true.
+   end block
+   if (g2e_combined) then
+      gw2(1) = merge(-2.0d0, 0.0d0, .not. engine_use_df_j)
+      gw2(2) = merge(2.0d0*HF_exchange_frac, 0.0d0, (.not. cosx_enabled) .and. (.not. engine_use_df_k))
+      call integrals_compute_force(nConts, Pa, Pb, dS, dHcore, dJi, dKa, dKb, g2e_atoms, gw2)
+   else
+      call integrals_compute_force(nConts, Pa, Pb, dS, dHcore, dJi, dKa, dKb, g2e_atoms)
+   endif
    call prof_stop("force_2e_deriv")
    if (RS_omega .gt. 0.0d0 .and. .not. cosx_enabled .and. .not. engine_use_df_k) then
       allocate(dKa_lr(nConts,nConts,3), dKb_lr(nConts,nConts,3))
@@ -182,6 +203,8 @@ block
   call get_environment_variable("ENGINE_FORCE_XC_SIG", sigenv)
   if (len_trim(sigenv) .gt. 0) read(sigenv,*) SIG_CUTOFF
 end block
+gresp = .false.
+xcf_done = .false.
 if (HF_exchange_frac .lt. 1.0d0) then
 
 l = 0
@@ -319,6 +342,8 @@ enddo
 
 nbatches = (ngrids + BATCH - 1) / BATCH
 xcf_done = .false.
+gresp = xc_e_pt_valid .and. allocated(xc_e_pt)
+if (gresp) gresp = (size(xc_e_pt) .eq. ngrids)
 
 wide_ld = max(max_batch_nsig, max_dft_batch_nsig)
 
@@ -334,7 +359,7 @@ xc_geo_level = XC_NLEVEL
 !$omp&   private(val0_wide,val1_wide,maxval0_bf,maxval1_bf,wide_idx) &
 !$omp&   private(i2) &
 !$omp&   private(fxc_a_local,fxc_b_local,jj) &
-!$omp&   private(Pgat,Pgat_b,accf,accf_b,tauw)
+!$omp&   private(Pgat,Pgat_b,accf,accf_b,tauw,sacc,iown)
 allocate(HessPacked(nconts,6,BATCH))
 nrhs = merge(5,2,mgga_active)
 allocate(Xop(nconts,nrhs*BATCH),ABC(nconts,nrhs*BATCH))
@@ -523,6 +548,21 @@ do ib = 0,nbatches-1
       fxc_a_local(2,i2) = fxc_a_local(2,i2) + accf(ii,2)
       fxc_a_local(3,i2) = fxc_a_local(3,i2) + accf(ii,3)
    enddo
+   if (gresp) then
+   do ip = 1,nb
+      iown = grids(batch_start+ip-1)%owner
+      if (iown .le. 0) cycle
+      do k = 1,3
+         sacc = sum(Pbatch(1:n_sig,k,ip)*ABC(1:n_sig,ip) + val1_sig(1:n_sig,k,ip)*ABC(1:n_sig,nb+ip))
+         if (mgga_active) then
+            do dd = 1,3
+               sacc = sacc + tauw(ip)*sum(HessPacked(1:n_sig,HK(dd,k),ip)*ABC(1:n_sig,(1+dd)*nb+ip))
+            enddo
+         endif
+         fxc_a_local(k,iown) = fxc_a_local(k,iown) - sacc
+      enddo
+   enddo
+   endif
 
    if (multi .ne. 1) then
       Xop_b(1:n_sig,1:nb) = Xop(1:n_sig,1:nb)
@@ -556,6 +596,21 @@ do ib = 0,nbatches-1
          fxc_b_local(2,i2) = fxc_b_local(2,i2) + accf_b(ii,2)
          fxc_b_local(3,i2) = fxc_b_local(3,i2) + accf_b(ii,3)
       enddo
+      if (gresp) then
+      do ip = 1,nb
+         iown = grids(batch_start+ip-1)%owner
+         if (iown .le. 0) cycle
+         do k = 1,3
+            sacc = sum(Pbatch_b(1:n_sig,k,ip)*ABC_b(1:n_sig,ip) + val1_sig(1:n_sig,k,ip)*ABC_b(1:n_sig,nb+ip))
+            if (mgga_active) then
+               do dd = 1,3
+                  sacc = sacc + tauw(ip)*sum(HessPacked(1:n_sig,HK(dd,k),ip)*ABC_b(1:n_sig,(1+dd)*nb+ip))
+               enddo
+            endif
+            fxc_b_local(k,iown) = fxc_b_local(k,iown) - sacc
+         enddo
+      enddo
+      endif
    endif
 enddo
 !$omp end do
@@ -576,6 +631,37 @@ deallocate(fxc_a_local,fxc_b_local)
 xc_geo_level = saved_geo_level
 endif
 call prof_stop("force_xc_grid")
+allocate(gresp_w(natoms,3))
+gresp_w = 0.0d0
+if (gresp .and. .not. xcf_done) then
+   call prof_start("force_xc_weight_response")
+   block
+      interface
+         subroutine vv10_nlc_weight_gradient(np, coor, atom_of, nper, rho, eps, wquad, beta_v, gv_wt, dwdr_out, treutler_aij)
+         integer,intent(in) :: np, nper
+         real(8),intent(in) :: coor(3,np)
+         integer,intent(in) :: atom_of(np)
+         real(8),intent(in) :: rho(np), eps(np), wquad(np), beta_v
+         real(8),intent(out) :: gv_wt(*)
+         real(8),optional,intent(out) :: dwdr_out(*)
+         logical,optional,intent(in) :: treutler_aij
+         end subroutine vv10_nlc_weight_gradient
+      end interface
+      real(8),allocatable :: crd(:,:), wq(:), eps1(:)
+      integer,allocatable :: own(:)
+      integer :: ig
+      allocate(crd(3,ngrids), wq(ngrids), eps1(ngrids), own(ngrids))
+      do ig = 1,ngrids
+         crd(:,ig) = grids(ig)%coor
+         own(ig) = max(grids(ig)%owner,1)
+         wq(ig) = merge(grids(ig)%weight, 0.0d0, grids(ig)%owner .gt. 0)
+         eps1(ig) = 0.5d0
+      enddo
+      call vv10_nlc_weight_gradient(ngrids, crd, own, 0, xc_e_pt, eps1, wq, 0.0d0, gresp_w, treutler_aij=xcgrid_use_treutler_aij)
+      deallocate(crd, wq, eps1, own)
+   end block
+   call prof_stop("force_xc_weight_response")
+endif
 
 l = 0
 
@@ -593,7 +679,18 @@ block
    dbgstat = merge(0, 1, engine_verbose .ge. 2)
 do i = 1,natoms
    atoms(i)%atmForce = 0
-   atoms(i)%atmForce = atoms(i)%atmForce - 2.0D0*fxc_a(:,i) - 2.0D0*fxc_b(:,i)
+   atoms(i)%atmForce = atoms(i)%atmForce - 2.0D0*fxc_a(:,i) - 2.0D0*fxc_b(:,i) + gresp_w(i,:)
+   if (g2e_combined) then
+      atoms(i)%atmForce = atoms(i)%atmForce + g2e_atoms(:,i,1)
+      if (dbgstat==0 .and. i==1) dbg_j = dbg_j + g2e_atoms(:,i,1)
+   else if (.not. engine_use_df_j) then
+      atoms(i)%atmForce = atoms(i)%atmForce - 2.0D0*g2e_atoms(:,i,1)
+      if (dbgstat==0 .and. i==1) dbg_j = dbg_j - 2.0D0*g2e_atoms(:,i,1)
+   endif
+   if ((.not. g2e_combined) .and. (.not. cosx_enabled) .and. (.not. engine_use_df_k)) then
+      atoms(i)%atmForce = atoms(i)%atmForce + 2.0D0*HF_exchange_frac*(g2e_atoms(:,i,2)+g2e_atoms(:,i,3))
+      if (dbgstat==0 .and. i==1) dbg_k = dbg_k + 2.0D0*HF_exchange_frac*(g2e_atoms(:,i,2)+g2e_atoms(:,i,3))
+   endif
    do j = 1,atoms(i)%nconts
       l = 1+l
       do k = 1,nconts
@@ -604,19 +701,7 @@ do i = 1,natoms
              dbg_hcore = dbg_hcore - 2.0D0*(Pa(l,k)+Pb(l,k))*dHcore(l,k,:)
              dbg_s = dbg_s + 2.0D0*W(l,k)*dS(l,k,:)
           endif
-          if (.not. engine_use_df_j) then
-             atoms(i)%atmForce = atoms(i)%atmForce -&
-              2.0D0*(Pa(l,k)+Pb(l,k))*dJi(l,k,:)
-             if (dbgstat==0 .and. i==1) then
-                dbg_j = dbg_j - 2.0D0*(Pa(l,k)+Pb(l,k))*dJi(l,k,:)
-             endif
-          endif
           if ((.not. cosx_enabled) .and. (.not. engine_use_df_k)) then
-             atoms(i)%atmForce = atoms(i)%atmForce +&
-              2.0D0*HF_exchange_frac*(Pa(l,k)*dKa(l,k,:)+Pb(l,k)*dKb(l,k,:))
-          if (dbgstat==0 .and. i==1) then
-             dbg_k = dbg_k + 2.0D0*HF_exchange_frac*(Pa(l,k)*dKa(l,k,:)+Pb(l,k)*dKb(l,k,:))
-          endif
              if (RS_omega .gt. 0.0d0) then
                 atoms(i)%atmForce = atoms(i)%atmForce + &
                    2.0D0*RS_beta*(Pa(l,k)*dKa_lr(l,k,:)+Pb(l,k)*dKb_lr(l,k,:))
@@ -718,13 +803,14 @@ subroutine calc_force_vv10()
        integer,allocatable,intent(out) :: atom_of_out(:)
        real(8),optional,intent(in) :: coor_in(3,*)
        end subroutine gridgen_nlc_subset
-       subroutine vv10_nlc_weight_gradient(np, coor, atom_of, nper, rho, eps, wquad, beta_v, gv_wt, dwdr_out)
+       subroutine vv10_nlc_weight_gradient(np, coor, atom_of, nper, rho, eps, wquad, beta_v, gv_wt, dwdr_out, treutler_aij)
        integer,intent(in) :: np, nper
        real(8),intent(in) :: coor(3,np)
        integer,intent(in) :: atom_of(np)
        real(8),intent(in) :: rho(np), eps(np), wquad(np), beta_v
        real(8),intent(out) :: gv_wt(*)
        real(8),optional,intent(out) :: dwdr_out(*)
+       logical,optional,intent(in) :: treutler_aij
        end subroutine vv10_nlc_weight_gradient
     end interface
     integer :: np, i, mu, dd, ee, iat, A, nrad, nsph, n

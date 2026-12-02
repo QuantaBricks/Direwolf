@@ -9,7 +9,7 @@ contains
 
 module subroutine cpscf_hess_2e(nConts, natoms, Pa, Pb, HF_exchange_frac, d2E_2e, Cocc_a, Cocc_b)
 use mod_integrals, only: integrals_hessian_2e_direct, integrals_hessian_2e_df_j, &
-                         engine_use_df_j, cosx_hess_exchange, integrals_df_j_fock_deriv
+                         engine_use_df_j, cosx_hess_exchange, integrals_df_j_fock_deriv, integrals_df_j_fock_deriv_occ
 use mod_exchange, only: cosx_enabled, RS_omega, RS_beta
 implicit none
 integer,intent(in) :: nConts, natoms
@@ -28,8 +28,17 @@ if (cosx_enabled .and. HF_exchange_frac > 0.0d0) then
    endif
    allocate(d2a(3,natoms,3,natoms), d2b(3,natoms,3,natoms))
    if (allocated(cpscf_cosx_kxa)) deallocate(cpscf_cosx_kxa, cpscf_cosx_kxb)
-   allocate(cpscf_cosx_kxa(nConts,nConts,3,natoms), cpscf_cosx_kxb(nConts,nConts,3,natoms))
    cpscf_cosx_kx_proj = present(Cocc_a)
+   if (cpscf_cosx_kx_proj) then
+      allocate(cpscf_cosx_kxa(nConts,size(Cocc_a,2),3,natoms))
+      if (present(Cocc_b)) then
+         allocate(cpscf_cosx_kxb(nConts,size(Cocc_b,2),3,natoms))
+      else
+         allocate(cpscf_cosx_kxb(1,1,1,1))
+      endif
+   else
+      allocate(cpscf_cosx_kxa(nConts,nConts,3,natoms), cpscf_cosx_kxb(nConts,nConts,3,natoms))
+   endif
    lrfuse = .false.
    if (RS_omega > 0.0d0) then
       block
@@ -49,8 +58,8 @@ if (cosx_enabled .and. HF_exchange_frac > 0.0d0) then
          call cosx_hess_exchange(nConts, natoms, Pa, Pb, omh, d2a, d2b, cpscf_cosx_kxa, cpscf_cosx_kxb, &
                                  Cocca=Cocc_a, Coccb=Cocc_b, lrcoef=lrc)
       else
-         call cosx_hess_exchange(nConts, natoms, Pa, Pb, omh, d2a, d2b, cpscf_cosx_kxa, cpscf_cosx_kxb, &
-                                 Cocca=Cocc_a, Coccb=Cocc_a, lrcoef=lrc)
+         call cosx_hess_exchange(nConts, natoms, Pa, Pb, omh, d2a, d2b, cpscf_cosx_kxa, &
+                                 Cocca=Cocc_a, lrcoef=lrc)
       endif
    else
       call cosx_hess_exchange(nConts, natoms, Pa, Pb, omh, d2a, d2b, cpscf_cosx_kxa, cpscf_cosx_kxb, lrcoef=lrc)
@@ -60,20 +69,22 @@ if (cosx_enabled .and. HF_exchange_frac > 0.0d0) then
       block
          real(8),allocatable :: d2al(:,:,:,:), d2bl(:,:,:,:), kal(:,:,:,:), kbl(:,:,:,:)
          allocate(d2al(3,natoms,3,natoms), d2bl(3,natoms,3,natoms))
-         allocate(kal(nConts,nConts,3,natoms), kbl(nConts,nConts,3,natoms))
+         allocate(kal, mold=cpscf_cosx_kxa)
+         allocate(kbl, mold=cpscf_cosx_kxb)
          kal = 0.0d0 ; kbl = 0.0d0
          if (cpscf_cosx_kx_proj) then
             if (present(Cocc_b)) then
                call cosx_hess_exchange(nConts, natoms, Pa, Pb, RS_omega, d2al, d2bl, kal, kbl, Cocca=Cocc_a, Coccb=Cocc_b)
             else
-               call cosx_hess_exchange(nConts, natoms, Pa, Pb, RS_omega, d2al, d2bl, kal, kbl, Cocca=Cocc_a, Coccb=Cocc_a)
+               call cosx_hess_exchange(nConts, natoms, Pa, Pb, RS_omega, d2al, d2bl, kal, Cocca=Cocc_a)
             endif
          else
             call cosx_hess_exchange(nConts, natoms, Pa, Pb, RS_omega, d2al, d2bl, kal, kbl)
          endif
          d2E_2e = d2E_2e + 2.0d0*RS_beta*(d2al + d2bl)
          cpscf_cosx_kxa = cpscf_cosx_kxa + (RS_beta/HF_exchange_frac)*kal
-         cpscf_cosx_kxb = cpscf_cosx_kxb + (RS_beta/HF_exchange_frac)*kbl
+         if (.not. cpscf_cosx_kx_proj .or. present(Cocc_b)) &
+            cpscf_cosx_kxb = cpscf_cosx_kxb + (RS_beta/HF_exchange_frac)*kbl
       end block
    endif
    deallocate(d2a, d2b)
@@ -92,9 +103,26 @@ else
    endif
 endif
 if (allocated(cpscf_dfj_jx)) deallocate(cpscf_dfj_jx)
+if (allocated(cpscf_dfj_jxb)) deallocate(cpscf_dfj_jxb)
+cpscf_dfj_proj = .false.
 if (cpscf_rij_mode(HF_exchange_frac)) then
-   allocate(cpscf_dfj_jx(nConts,nConts,3,natoms))
-   call integrals_df_j_fock_deriv(nConts, natoms, Pa+Pb, cpscf_dfj_jx)
+   cpscf_dfj_proj = present(Cocc_a)
+   block
+      character(len=4) :: ev
+      call get_environment_variable("ENGINE_DFJ_DENSE", ev)
+      if (trim(ev) .eq. "1") cpscf_dfj_proj = .false.
+   end block
+   if (cpscf_dfj_proj) then
+      allocate(cpscf_dfj_jx(nConts,size(Cocc_a,2),3,natoms))
+      call integrals_df_j_fock_deriv_occ(nConts, natoms, Pa+Pb, size(Cocc_a,2), Cocc_a, cpscf_dfj_jx)
+      if (present(Cocc_b)) then
+         allocate(cpscf_dfj_jxb(nConts,max(1,size(Cocc_b,2)),3,natoms))
+         if (size(Cocc_b,2) .gt. 0) call integrals_df_j_fock_deriv_occ(nConts, natoms, Pa+Pb, size(Cocc_b,2), Cocc_b, cpscf_dfj_jxb)
+      endif
+   else
+      allocate(cpscf_dfj_jx(nConts,nConts,3,natoms))
+      call integrals_df_j_fock_deriv(nConts, natoms, Pa+Pb, cpscf_dfj_jx)
+   endif
 endif
 end subroutine cpscf_hess_2e
 
@@ -102,6 +130,8 @@ module subroutine cpscf_hess_2e_release()
 if (allocated(cpscf_cosx_kxa)) deallocate(cpscf_cosx_kxa, cpscf_cosx_kxb)
 cpscf_cosx_kx_proj = .false.
 if (allocated(cpscf_dfj_jx)) deallocate(cpscf_dfj_jx)
+if (allocated(cpscf_dfj_jxb)) deallocate(cpscf_dfj_jxb)
+cpscf_dfj_proj = .false.
 end subroutine cpscf_hess_2e_release
 
 module subroutine cphf_debug_hessian_row(nConts, natoms, nocc, C_a, eLev_a, Pa, Pb, HF_exchange_frac, iatom, ic &
@@ -110,6 +140,8 @@ use MOL_info, only: atoms
 use mod_integrals, only: integrals_hessian_1e_shell, integrals_hessian_2e_direct, &
                          integrals_hessian_2e_df_j, engine_use_df_j, df_store_release, df_store_restore
 use mod_xc_hess, only: xc_hess_direct
+use mod_vv10_hess, only: vv10h_d2E
+use mod_xc_hess_gresp, only: xc_gresp_hessian
 use mod_cosmo_hessian, only: cosmo_hess_release
 use mod_xc, only: xc_is_rsh => is_rsh
 use mod_exchange, only: cosx_enabled_g => cosx_enabled
@@ -144,6 +176,13 @@ call release_free_memory()
 call cpscf_hess_2e(nConts, natoms, Pa, Pb, HF_exchange_frac, d2E_2e, Cocc_a=C_a(:,1:nocc))
 call prof_stop("hess_2e_direct")
 t_2e = omp_get_wtime() - t0
+block
+   use mod_meminfo, only: mem_mark
+   use MOL_info, only: engine_verbose
+   character(len=64) :: lbl
+   write(lbl,'(A,F9.1,A)') 'Hessian: 2e direct done', omp_get_wtime()-t0, ' s'
+   call mem_mark(trim(lbl), engine_verbose)
+end block
 
 t0 = omp_get_wtime()
 block
@@ -177,11 +216,25 @@ call cphf_solve_rhf(nConts, natoms, nocc, C_a, eLev_a, Pa, Pb, HF_exchange_frac,
 call df_store_release()
 call release_free_memory()
 t_cphf = omp_get_wtime() - t0
+block
+   use mod_meminfo, only: mem_mark
+   use MOL_info, only: engine_verbose
+   character(len=64) :: lbl
+   write(lbl,'(A,F9.1,A)') 'Hessian: CPSCF done', omp_get_wtime()-t0, ' s'
+   call mem_mark(trim(lbl), engine_verbose)
+end block
 
 t0 = omp_get_wtime()
 allocate(d2E_resp(3,natoms,3,natoms))
 call cphf_hess_response(nConts, natoms, nocc, U_full, h1_MO_all, s1_MO_all, mo_e1_all, eLev_a, d2E_resp)
 t_resp = omp_get_wtime() - t0
+block
+   use mod_meminfo, only: mem_mark
+   use MOL_info, only: engine_verbose
+   character(len=64) :: lbl
+   write(lbl,'(A,F9.1,A)') 'Hessian: response done', omp_get_wtime()-t0, ' s'
+   call mem_mark(trim(lbl), engine_verbose)
+end block
 
 allocate(ao_atom(nConts))
 mu = 0
@@ -231,11 +284,18 @@ if (HF_exchange_frac < 1.0d0) then
    call prof_start("hess_xc_direct")
    call xc_hess_direct(nConts, natoms, Ptot, d2E_xc)
    call prof_stop("hess_xc_direct")
+   call prof_start("hess_xc_gresp")
+   call xc_gresp_hessian(nConts, 1, Pa, d2E_xc)
+   call prof_stop("hess_xc_gresp")
    t_2e = t_2e
 endif
 
 allocate(d2E_tot(3,natoms,3,natoms))
 d2E_tot = d2E_1e + d2E_2e + d2E_resp + d2Enn + d2E_xc
+if (allocated(vv10h_d2E)) then
+   d2E_tot = d2E_tot + vv10h_d2E
+   deallocate(vv10h_d2E)
+endif
 if (allocated(d2E_cosmo)) then
    d2E_tot = d2E_tot + d2E_cosmo
    deallocate(d2E_cosmo)
@@ -324,6 +384,8 @@ use mod_integrals, only: integrals_hessian_1e_shell, integrals_hessian_2e_direct
 use mod_profile, only: prof_start, prof_stop, prof_report, profile_enabled
 use mod_meminfo, only: release_free_memory
 use mod_xc_hess, only: xc_hess_direct_u
+use mod_vv10_hess, only: vv10h_d2E
+use mod_xc_hess_gresp, only: xc_gresp_hessian
 use mod_xc, only: xc_is_rsh => is_rsh
 use mod_exchange, only: cosx_enabled_g => cosx_enabled
 use mod_integrals, only: engine_use_df_j_g => engine_use_df_j
@@ -358,6 +420,13 @@ call release_free_memory()
 call cpscf_hess_2e(nConts, natoms, Pa, Pb, HF_exchange_frac, d2E_2e, Cocc_a=C_a(:,1:nocc_a), Cocc_b=C_b(:,1:nocc_b))
 call prof_stop("hess_2e_direct")
 t_2e = omp_get_wtime() - t0
+block
+   use mod_meminfo, only: mem_mark
+   use MOL_info, only: engine_verbose
+   character(len=64) :: lbl
+   write(lbl,'(A,F9.1,A)') 'Hessian: 2e direct done', omp_get_wtime()-t0, ' s'
+   call mem_mark(trim(lbl), engine_verbose)
+end block
 
 t0 = omp_get_wtime()
 block
@@ -394,6 +463,13 @@ call cpscf_solve_uhf(nConts, natoms, nocc_a, nocc_b, C_a, eLev_a, C_b, eLev_b, P
 call df_store_release()
 call release_free_memory()
 t_cphf = omp_get_wtime() - t0
+block
+   use mod_meminfo, only: mem_mark
+   use MOL_info, only: engine_verbose
+   character(len=64) :: lbl
+   write(lbl,'(A,F9.1,A)') 'Hessian: CPSCF done', omp_get_wtime()-t0, ' s'
+   call mem_mark(trim(lbl), engine_verbose)
+end block
 
 t0 = omp_get_wtime()
 allocate(d2E_resp(3,natoms,3,natoms))
@@ -402,6 +478,13 @@ call cphf_hess_response_spin(nConts, natoms, nocc_a, nocc_b, &
                              h1_MO_all_a, s1_MO_all_a, mo_e1_all_a, eLev_a, &
                              h1_MO_all_b, s1_MO_all_b, mo_e1_all_b, eLev_b, d2E_resp)
 t_resp = omp_get_wtime() - t0
+block
+   use mod_meminfo, only: mem_mark
+   use MOL_info, only: engine_verbose
+   character(len=64) :: lbl
+   write(lbl,'(A,F9.1,A)') 'Hessian: response done', omp_get_wtime()-t0, ' s'
+   call mem_mark(trim(lbl), engine_verbose)
+end block
 
 allocate(ao_atom(nConts))
 mu = 0
@@ -453,9 +536,22 @@ if (HF_exchange_frac < 1.0d0) then
    call prof_start("hess_xc_direct")
    call xc_hess_direct_u(nConts, natoms, Pa, Pb, d2E_xc)
    call prof_stop("hess_xc_direct")
+   call prof_start("hess_xc_gresp")
+   block
+      real(8),allocatable :: Pgr(:,:,:)
+      allocate(Pgr(nConts,nConts,2))
+      Pgr(:,:,1) = Pa ; Pgr(:,:,2) = Pb
+      call xc_gresp_hessian(nConts, 2, Pgr, d2E_xc)
+      deallocate(Pgr)
+   end block
+   call prof_stop("hess_xc_gresp")
 endif
 allocate(d2E_tot(3,natoms,3,natoms))
 d2E_tot = d2E_1e + d2E_2e + d2E_resp + d2Enn + d2E_xc
+if (allocated(vv10h_d2E)) then
+   d2E_tot = d2E_tot + vv10h_d2E
+   deallocate(vv10h_d2E)
+endif
 if (allocated(d2E_cosmo)) then
    d2E_tot = d2E_tot + d2E_cosmo
    deallocate(d2E_cosmo)

@@ -6,7 +6,7 @@
 submodule (mod_integrals:exchange_cosx_impl) exchange_cosx_force_impl
 use MOL_info, only: engine_verbose
 interface
-   subroutine vv10_nlc_weight_gradient(np, coor, atom_of, nper, rho, eps, wquad, beta_v, gv_wt, dwdr_out)
+   subroutine vv10_nlc_weight_gradient(np, coor, atom_of, nper, rho, eps, wquad, beta_v, gv_wt, dwdr_out, treutler_aij)
    use MOL_info, only: natoms
    implicit none
    integer,intent(in) :: np, nper
@@ -15,6 +15,7 @@ interface
    real(8),intent(in) :: rho(np), eps(np), wquad(np), beta_v
    real(8),intent(out) :: gv_wt(natoms,3)
    real(8),optional,intent(out) :: dwdr_out(3,natoms,np)
+   logical,optional,intent(in) :: treutler_aij
    end subroutine vv10_nlc_weight_gradient
    subroutine vv10_nlc_weight_hessian(np, coor, atom_of, wquad, fct, hess_out)
    use MOL_info, only: natoms

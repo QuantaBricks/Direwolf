@@ -40,10 +40,14 @@ real(8),allocatable :: Fra(:,:),Frb(:,:)
 real(8) :: ecoul_acc, exact_exchange_acc
 real(8),allocatable :: Ka(:,:),Kb(:,:)
 logical :: jk_fused_this_iter
+logical :: cosx_k0_real
+character(len=8) :: gk_env
+integer :: gk_st
 real(8),allocatable :: Ptot(:,:),Jmat(:,:)
 real(8),allocatable :: Fock_cosmo(:,:)
 real(8) :: E_cosmo_nuc
 
+call mem_mark("scf_build_fock: entry", engine_verbose)
 allocate(Fxc_a(nconts,nconts))
 allocate(Fxc_b(nconts,nconts))
 allocate(Fra(nconts,nconts))
@@ -120,7 +124,14 @@ exact_exchange_acc = 0.0d0
 if (HF_exchange_frac .gt. 0.0d0) then
    if (.not. allocated(Ka)) allocate(Ka(nconts,nconts),Kb(nconts,nconts))
    call prof_start("exchange_build")
+   cosx_k0_real = .false.
    if (cosx_enabled .and. iter .eq. 0) then
+      call get_environment_variable("ENGINE_COSX_GUESS_K", gk_env, status=gk_st)
+      cosx_k0_real = (HF_exchange_frac .ge. 0.5d0)
+      if (gk_st .eq. 0 .and. trim(gk_env) .eq. "1") cosx_k0_real = .true.
+      if (gk_st .eq. 0 .and. trim(gk_env) .eq. "0") cosx_k0_real = .false.
+   endif
+   if (cosx_enabled .and. iter .eq. 0 .and. .not. cosx_k0_real) then
       Ka = 0.0d0
       Kb = 0.0d0
    else if (cosx_enabled) then

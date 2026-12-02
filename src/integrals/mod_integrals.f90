@@ -11,7 +11,7 @@ public :: eri_get
 public :: integrals_build_coulomb
 public :: integrals_build_coulomb_batch
 public :: integrals_build_coulomb_df_batch
-public :: integrals_build_coulomb_df_batch_c
+public :: integrals_build_coulomb_df_batch_c, integrals_build_coulomb_df_batch_c2
 public :: integrals_build_exchange_batch
 public :: cosx_set_response_mode
 public :: cosx_incr_stash
@@ -31,7 +31,7 @@ public :: integrals_hessian_ecp_atom_raw, integrals_ecp_iprinv_atom
 public :: integrals_cphf_2e_density_role
 public :: integrals_hessian_2e_direct
 public :: integrals_hessian_2e_df_j
-public :: integrals_df_j_fock_deriv
+public :: integrals_df_j_fock_deriv, integrals_df_j_fock_deriv_occ
 public :: hessian_dfj_read_density
 public :: integrals_hessian_e2e_fixed_density
 public :: integrals_hessian_debug_check2e_direct
@@ -139,19 +139,19 @@ logical              :: hessian_run = .false.
 real(8), allocatable :: mayer_bo(:,:)
 
 real(8),allocatable :: schwarz_bound(:,:)
-real(8),parameter   :: SCHWARZ_CUTOFF = 1.0d-8
+real(8),save        :: SCHWARZ_CUTOFF = 1.0d-8
 logical :: near_singular_overlap = .false.
 
-real(8) :: density_screen_cutoff = SCHWARZ_CUTOFF
+real(8) :: density_screen_cutoff = 1.0d-8
 real(8),parameter :: DENSITY_SCREEN_SCALE = 1.0d-5
 real(8),parameter :: DENSITY_SCREEN_MAX = 1.0d-7
 
-real(8) :: density_screen_cutoff_incr = SCHWARZ_CUTOFF
+real(8) :: density_screen_cutoff_incr = 1.0d-8
 real(8),parameter :: DENSITY_SCREEN_INCR_FLOOR = 1.0d-16
-real(8),parameter :: DENSITY_SCREEN_INCR_SCALE = 1.0d-6
+real(8),parameter :: DENSITY_SCREEN_INCR_SCALE = 1.0d-8
 
 real(8),parameter :: DENSITY_SCREEN_INCR_SCALE_J = 1.0d-7
-real(8) :: density_screen_cutoff_incr_j = SCHWARZ_CUTOFF
+real(8) :: density_screen_cutoff_incr_j = 1.0d-8
 
 integer(8) :: int2e_opt = 0_8
 
@@ -162,6 +162,7 @@ integer,allocatable :: ao_shell(:)
 logical :: coulomb_list_built = .false.
 integer,allocatable :: cPK_pq(:),cPK_rs(:)
 real(8),allocatable :: cPK_val(:)
+integer,allocatable :: cPK_pp(:),cPK_qq(:)
 integer(8) :: cPK_n = 0
 integer :: coulomb_npairs = 0
 
@@ -578,7 +579,7 @@ module subroutine cosx_hess_exchange(nConts, natoms, Da, Db, RSomega, d2Ea, d2Eb
     real(8),intent(in) :: Da(nConts,nConts), Db(nConts,nConts)
     real(8),intent(in) :: RSomega
     real(8),intent(out) :: d2Ea(3,natoms,3,natoms), d2Eb(3,natoms,3,natoms)
-    real(8),intent(out),optional :: Kxa(nConts,nConts,3,natoms), Kxb(nConts,nConts,3,natoms)
+    real(8),intent(out),optional :: Kxa(:,:,:,:), Kxb(:,:,:,:)
     real(8),intent(in),optional :: Cocca(:,:), Coccb(:,:)
     real(8),intent(in),optional :: lrcoef
 end subroutine cosx_hess_exchange
@@ -647,12 +648,14 @@ module subroutine build_exchange_lr_direct(nConts, nbatch, Da, Db, Ka, Kb)
     real(8),intent(out) :: Ka(nConts,nConts,nbatch), Kb(nConts,nConts,nbatch)
 end subroutine build_exchange_lr_direct
 
-module subroutine integrals_compute_force(nConts, Pa, Pb, dS, dHcore, dJi, dKa, dKb)
+module subroutine integrals_compute_force(nConts, Pa, Pb, dS, dHcore, dJi, dKa, dKb, g2e, gw)
     implicit none
     integer,intent(in) :: nConts
     real(8),intent(in) :: Pa(nConts,nConts), Pb(nConts,nConts)
     real(8),intent(out) :: dS(nConts,nConts,3), dHcore(nConts,nConts,3)
     real(8),intent(out) :: dJi(nConts,nConts,3), dKa(nConts,nConts,3), dKb(nConts,nConts,3)
+    real(8),intent(out),optional :: g2e(:,:,:)
+    real(8),intent(in),optional :: gw(2)
 end subroutine integrals_compute_force
 
 module subroutine integrals_compute_force_exchange_lr(nConts, Pa, Pb, dKa_lr, dKb_lr)
@@ -753,6 +756,12 @@ module subroutine integrals_df_j_fock_deriv(nConts, natoms, Ptot, Jx)
     real(8),intent(in) :: Ptot(nConts,nConts)
     real(8),intent(out) :: Jx(nConts,nConts,3,natoms)
 end subroutine integrals_df_j_fock_deriv
+module subroutine integrals_df_j_fock_deriv_occ(nConts, natoms, Ptot, nocc, Cocc, JxC)
+    implicit none
+    integer,intent(in) :: nConts, natoms, nocc
+    real(8),intent(in) :: Ptot(nConts,nConts), Cocc(nConts,nocc)
+    real(8),intent(out) :: JxC(nConts,nocc,3,natoms)
+end subroutine integrals_df_j_fock_deriv_occ
 
 module subroutine hessian_dfj_read_density(nConts, fname, P)
     implicit none
@@ -849,6 +858,12 @@ integer,intent(in) :: nConts, nb, nop
 real(8),intent(in) :: Lf(nConts,nop,nb), Co(nConts,nop)
 real(8),intent(out) :: JC(nConts,nop,nb)
 end subroutine integrals_build_coulomb_df_batch_c
+module subroutine integrals_build_coulomb_df_batch_c2(nConts, nb, La, noa, Ca, JCa, Lb, nob, Cb, JCb)
+implicit none
+integer,intent(in) :: nConts, nb, noa, nob
+real(8),intent(in) :: La(nConts,noa,nb), Ca(nConts,noa), Lb(nConts,nob,nb), Cb(nConts,nob)
+real(8),intent(out) :: JCa(nConts,noa,nb), JCb(nConts,nob,nb)
+end subroutine integrals_build_coulomb_df_batch_c2
 module subroutine df_build_coulomb_direct_batch(nConts_in, nb, Ptot, J)
 implicit none
 integer,intent(in) :: nConts_in, nb
@@ -861,6 +876,12 @@ integer,intent(in) :: nConts_in, nb, nop
 real(8),intent(in) :: Lf(nConts_in,nop,nb), Co(nConts_in,nop)
 real(8),intent(out) :: JC(nConts_in,nop,nb)
 end subroutine df_build_coulomb_direct_batch_c
+module subroutine df_build_coulomb_direct_batch_c2(nConts_in, nb, Lf, nop1, Co, JC, Lf2, nop2, Co2, JC2)
+implicit none
+integer,intent(in) :: nConts_in, nb, nop1, nop2
+real(8),intent(in) :: Lf(nConts_in,nop1,nb), Co(nConts_in,nop1), Lf2(nConts_in,nop2,nb), Co2(nConts_in,nop2)
+real(8),intent(out) :: JC(nConts_in,nop1,nb), JC2(nConts_in,nop2,nb)
+end subroutine df_build_coulomb_direct_batch_c2
 module subroutine df_mdj_hess_b1(nConts_in, natoms_in, Ptot, own, nth, bvec, bx, ok)
 implicit none
 integer,intent(in) :: nConts_in, natoms_in, nth
@@ -1408,6 +1429,32 @@ real(8) :: env(*)
 integer(8),intent(in) :: opt
 end subroutine twoe_ip1_engine
 
+module subroutine twoe_ip123_engine(buf, shls, atm, natm, bas, nbas, env, opt)
+implicit none
+real(8) :: buf(*)
+integer :: shls(4)
+integer :: atm(*)
+integer,intent(in) :: natm
+integer :: bas(*)
+integer,intent(in) :: nbas
+real(8) :: env(*)
+integer(8),intent(in) :: opt
+end subroutine twoe_ip123_engine
+
+module subroutine twoe_ip123_grad_engine(acc, gam, shls, atm, natm, bas, nbas, env, opt, rc)
+implicit none
+real(8) :: acc(12)
+real(8) :: gam(*)
+integer :: shls(4)
+integer :: atm(*)
+integer,intent(in) :: natm
+integer :: bas(*)
+integer,intent(in) :: nbas
+real(8) :: env(*)
+integer(8),intent(in) :: opt
+integer,intent(out) :: rc
+end subroutine twoe_ip123_grad_engine
+
 module subroutine ovlp1e_ipip_engine(buf, shls, atm, natm, bas, nbas, env, opt)
 implicit none
 real(8) :: buf(*)
@@ -1579,6 +1626,16 @@ integer :: bas(*)
 integer,intent(in) :: nbas
 real(8) :: env(*)
 end subroutine twoe_ip1_optimizer_engine
+
+module subroutine twoe_ip123_optimizer_engine(opt, atm, natm, bas, nbas, env)
+implicit none
+integer(8),intent(out) :: opt
+integer :: atm(*)
+integer,intent(in) :: natm
+integer :: bas(*)
+integer,intent(in) :: nbas
+real(8) :: env(*)
+end subroutine twoe_ip123_optimizer_engine
 
 module subroutine threec2e_ip1_engine(buf, shls, atm, natm, bas, nbas, env, opt)
 implicit none

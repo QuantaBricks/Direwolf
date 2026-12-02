@@ -137,13 +137,59 @@ module subroutine build_coulomb_pk_list(nConts)
     integer,intent(in) :: nConts
     integer :: p,q,r,s,pq,rs
     real(8) :: val
-    integer(8) :: dbg_total, dbg_skipped
+    integer(8) :: dbg_total, dbg_skipped, c, tot_row, skip_row
+    integer(8),allocatable :: cnt(:), off(:)
 
     coulomb_npairs = nConts*(nConts+1)/2
     dbg_total = 0
     dbg_skipped = 0
-    cPK_n = 0
+
+    allocate(cPK_pp(coulomb_npairs),cPK_qq(coulomb_npairs))
     do p = 1,nConts
+       do q = 1,p
+          cPK_pp(p*(p-1)/2+q) = p
+          cPK_qq(p*(p-1)/2+q) = q
+       enddo
+    enddo
+
+    allocate(cnt(nConts),off(nConts))
+    !$omp parallel do schedule(dynamic,1) default(shared) &
+    !$omp   private(p,q,r,s,pq,rs,c,tot_row,skip_row) reduction(+:dbg_total,dbg_skipped)
+    do p = 1,nConts
+       c = 0; tot_row = 0; skip_row = 0
+       do q = 1,p
+          pq = p*(p-1)/2 + q
+          do r = 1,p
+             do s = 1,r
+                rs = r*(r-1)/2 + s
+                if (rs > pq) cycle
+                tot_row = tot_row + 1
+                if (schwarz_bound(ao_shell(p),ao_shell(q))*schwarz_bound(ao_shell(r),ao_shell(s)) &
+                    .lt. SCHWARZ_CUTOFF) then
+                   skip_row = skip_row + 1
+                   cycle
+                endif
+                c = c + 1
+             enddo
+          enddo
+       enddo
+       cnt(p) = c
+       dbg_total = dbg_total + tot_row
+       dbg_skipped = dbg_skipped + skip_row
+    enddo
+    !$omp end parallel do
+
+    off(1) = 0
+    do p = 2,nConts
+       off(p) = off(p-1) + cnt(p-1)
+    enddo
+    cPK_n = off(nConts) + cnt(nConts)
+
+    allocate(cPK_pq(cPK_n),cPK_rs(cPK_n),cPK_val(cPK_n))
+
+    !$omp parallel do schedule(dynamic,1) default(shared) private(p,q,r,s,pq,rs,c,val)
+    do p = 1,nConts
+       c = off(p)
        do q = 1,p
           pq = p*(p-1)/2 + q
           do r = 1,p
@@ -152,37 +198,17 @@ module subroutine build_coulomb_pk_list(nConts)
                 if (rs > pq) cycle
                 if (schwarz_bound(ao_shell(p),ao_shell(q))*schwarz_bound(ao_shell(r),ao_shell(s)) &
                     .lt. SCHWARZ_CUTOFF) cycle
-                cPK_n = cPK_n + 1
-             enddo
-          enddo
-       enddo
-    enddo
-
-    allocate(cPK_pq(cPK_n),cPK_rs(cPK_n),cPK_val(cPK_n))
-
-    cPK_n = 0
-    do p = 1,nConts
-       do q = 1,p
-          pq = p*(p-1)/2 + q
-          do r = 1,p
-             do s = 1,r
-                rs = r*(r-1)/2 + s
-                if (rs > pq) cycle
-                dbg_total = dbg_total + 1
-                if (schwarz_bound(ao_shell(p),ao_shell(q))*schwarz_bound(ao_shell(r),ao_shell(s)) &
-                    .lt. SCHWARZ_CUTOFF) then
-                   dbg_skipped = dbg_skipped + 1
-                   cycle
-                endif
                 val = eri_get(p,q,r,s)
-                cPK_n = cPK_n + 1
-                cPK_pq(cPK_n) = pq
-                cPK_rs(cPK_n) = rs
-                cPK_val(cPK_n) = val
+                c = c + 1
+                cPK_pq(c) = pq
+                cPK_rs(c) = rs
+                cPK_val(c) = val
              enddo
           enddo
        enddo
     enddo
+    !$omp end parallel do
+    deallocate(cnt,off)
     print *,"DIAG: build_coulomb_store(packed) visited=",dbg_total," skipped=",dbg_skipped, &
             " terms=",cPK_n," (vs nConts^2/2=",coulomb_npairs,")"
 end subroutine build_coulomb_pk_list
@@ -644,6 +670,18 @@ subroutine jk_fused_core(nConts, nbatch, Ptot, Da, Db, J, Ka, Kb, is_incremental
     logical :: keepJ, keepK
     integer,allocatable :: pq_min_shell(:),pq_max_shell(:)
     integer :: e1t,e2t,pqv,a1,a2,a3,a4
+    integer(8) :: fs_visit,fs_sw,fs_dn,fs_call,fs_gen,fs_genel
+    logical :: use_blk
+    real(8),allocatable :: Jh_local(:,:), Kah_local(:,:), Kbh_local(:,:)
+    real(8),allocatable :: bPij(:,:),bJij(:,:)
+    integer :: mxd
+    real(8),allocatable :: Ppk(:), Jpk_local(:)
+    integer,allocatable :: pk_off(:)
+    real(8),allocatable :: Dsi(:,:),Dsj(:,:),Esi(:,:),Esj(:,:),Ksi(:,:),Ksj(:,:),Lsi(:,:),Lsj(:,:)
+    integer :: o, cl, ck, col, npk
+    real(8) :: fJ, fK, fac
+    integer :: pp,qq,rr,ss
+    real(8) :: v,tkl,pk,cjl,cjk,sjk,sjl
 
     J = 0.0d0
     Ka = 0.0d0
@@ -663,6 +701,19 @@ subroutine jk_fused_core(nConts, nbatch, Ptot, Da, Db, J, Ka, Kb, is_incremental
     call compute_shell_density_bound(nConts, Dsum, dmaxK)
     deallocate(Pmax, Dsum)
 
+    use_blk = (nbatch .eq. 1) .and. norvec_is_identity
+    if (use_blk) use_blk = near_symmetric(Ptot(:,:,1))
+    if (use_blk) use_blk = near_symmetric(Da(:,:,1))
+    if (use_blk .and. .not. restricted) use_blk = near_symmetric(Db(:,:,1))
+    block
+       character(len=8) :: ebk
+       call get_environment_variable('ENGINE_JK_BLOCK', ebk)
+       if (trim(ebk) .eq. '0') use_blk = .false.
+    end block
+    mxd = 1
+    do si = 0,nBases-1
+       mxd = max(mxd, cgto_engine(si,bas))
+    enddo
     allocate(Ptt(nbatch,nConts,nConts), Dat(nbatch,nConts,nConts), Dbt(nbatch,nConts,nConts))
     allocate(Jt(nbatch,nConts,nConts), Kat(nbatch,nConts,nConts), Kbt(nbatch,nConts,nConts))
     do tq = 1,nConts
@@ -674,6 +725,11 @@ subroutine jk_fused_core(nConts, nbatch, Ptot, Da, Db, J, Ka, Kb, is_incremental
           enddo
        enddo
     enddo
+    if (use_blk) then
+       Ptt(1,:,:) = 0.5d0*(Ptt(1,:,:) + transpose(Ptt(1,:,:)))
+       Dat(1,:,:) = 0.5d0*(Dat(1,:,:) + transpose(Dat(1,:,:)))
+       Dbt(1,:,:) = 0.5d0*(Dbt(1,:,:) + transpose(Dbt(1,:,:)))
+    endif
     Jt = 0.0d0
     Kat = 0.0d0
     Kbt = 0.0d0
@@ -684,6 +740,24 @@ subroutine jk_fused_core(nConts, nbatch, Ptot, Da, Db, J, Ka, Kb, is_incremental
        ao_offset(si) = num
        num = num + cgto_engine(si,bas)
     enddo
+    allocate(pk_off(0:max(n_sig_pairs,1)))
+    pk_off(0) = 0
+    do ijsh = 0,n_sig_pairs-1
+       pk_off(ijsh+1) = pk_off(ijsh) + cgto_engine(sig_pair_ishl(ijsh),bas)*cgto_engine(sig_pair_jshl(ijsh),bas)
+    enddo
+    npk = pk_off(n_sig_pairs)
+    if (use_blk) then
+       allocate(Ppk(npk))
+       do ijsh = 0,n_sig_pairs-1
+          si = sig_pair_ishl(ijsh); sj = sig_pair_jshl(ijsh)
+          di = cgto_engine(si,bas); dj = cgto_engine(sj,bas)
+          do q = 1,dj
+             do p = 1,di
+                Ppk(pk_off(ijsh)+p+di*(q-1)) = Ptt(1,ao_offset(si)+p,ao_offset(sj)+q)
+             enddo
+          enddo
+       enddo
+    endif
     allocate(pq_min_shell(0:n_sig_pairs-1),pq_max_shell(0:n_sig_pairs-1))
     do ijsh = 0,n_sig_pairs-1
        si = sig_pair_ishl(ijsh); sj = sig_pair_jshl(ijsh)
@@ -701,40 +775,129 @@ subroutine jk_fused_core(nConts, nbatch, Ptot, Da, Db, J, Ka, Kb, is_incremental
        enddo
     enddo
 
+    fs_visit = 0; fs_sw = 0; fs_dn = 0; fs_call = 0; fs_gen = 0; fs_genel = 0
     !$omp parallel default(shared) private(si,sj,di,dj,klsh,sk,sl,dk,dl,shls,buf2e) &
     !$omp&   private(is,js,ks,ls,p,q,r,s,e1,e2,e3,e4,val,sw,bj,bk,cut_now,keepJ,keepK) &
     !$omp&   private(nrm1,nrm12,nrm123,pq_idx,rs_idx,bra_ok,ket_ok,a1,a2,a3,a4,m) &
-    !$omp&   private(J_local,Ka_local,Kb_local)
+    !$omp&   private(J_local,Ka_local,Kb_local) reduction(+:fs_visit,fs_sw,fs_dn,fs_call,fs_gen,fs_genel) &
+    !$omp&   private(Jh_local,Kah_local,Kbh_local,bPij,bJij,pp,qq,rr,ss,v,tkl,pk,cjl,cjk,sjk,sjl) &
+    !$omp&   private(Jpk_local,Dsi,Dsj,Esi,Esj,Ksi,Ksj,Lsi,Lsj,o,cl,ck,col,fJ,fK,fac)
     allocate(J_local(nbatch,nConts,nConts), Ka_local(nbatch,nConts,nConts), &
              Kb_local(nbatch,nConts,nConts))
     J_local = 0.0d0
     Ka_local = 0.0d0
     if (.not. restricted) Kb_local = 0.0d0
+    if (use_blk) then
+       allocate(Jh_local(nConts,nConts), Kah_local(nConts,nConts))
+       Jh_local = 0.0d0; Kah_local = 0.0d0
+       allocate(bPij(mxd,mxd),bJij(mxd,mxd),Jpk_local(npk))
+       Jpk_local = 0.0d0
+       allocate(Dsi(mxd,nConts),Dsj(mxd,nConts),Ksi(mxd,nConts),Ksj(mxd,nConts))
+       if (.not. restricted) then
+          allocate(Kbh_local(nConts,nConts)); Kbh_local = 0.0d0
+          allocate(Esi(mxd,nConts),Esj(mxd,nConts),Lsi(mxd,nConts),Lsj(mxd,nConts))
+       endif
+    endif
     !$omp do schedule(static,1)
     do ijsh = 0, n_sig_pairs-1
        si = sig_pair_ishl(ijsh)
        sj = sig_pair_jshl(ijsh)
        di = cgto_engine(si, bas)
        dj = cgto_engine(sj, bas)
+       if (use_blk) then
+          is = ao_offset(si); js = ao_offset(sj)
+          do col = 1,nConts
+             Dsi(1:di,col) = Dat(1,is+1:is+di,col)
+             Dsj(1:dj,col) = Dat(1,js+1:js+dj,col)
+          enddo
+          Ksi(1:di,:) = 0.0d0; Ksj(1:dj,:) = 0.0d0
+          if (.not. restricted) then
+             do col = 1,nConts
+                Esi(1:di,col) = Dbt(1,is+1:is+di,col)
+                Esj(1:dj,col) = Dbt(1,js+1:js+dj,col)
+             enddo
+             Lsi(1:di,:) = 0.0d0; Lsj(1:dj,:) = 0.0d0
+          endif
+          o = pk_off(ijsh)
+          do qq = 1,dj
+             do pp = 1,di
+                bPij(pp,qq) = Ppk(o+pp+di*(qq-1))
+             enddo
+          enddo
+          bJij(1:di,1:dj) = 0.0d0
+       endif
        do klsh = 0, ijsh
           sk = sig_pair_ishl(klsh)
           sl = sig_pair_jshl(klsh)
           sw = schwarz_bound(si,sj)*schwarz_bound(sk,sl)
-          if (sw .lt. SCHWARZ_CUTOFF) cycle
+          fs_visit = fs_visit + 1
+          if (sw .lt. SCHWARZ_CUTOFF) then
+             fs_sw = fs_sw + 1
+             cycle
+          endif
           bj = sw*max(dmaxJ(si,sj),dmaxJ(sk,sl))
           bk = sw*max(max(dmaxK(si,sk),dmaxK(sj,sl)), &
                       max(dmaxK(si,sl),dmaxK(sj,sk)))
           cut_now = merge(density_screen_cutoff_incr, density_screen_cutoff, is_incremental)
           keepJ = (bj .ge. cut_now)
           keepK = (bk .ge. cut_now)
-          if (.not. (keepJ .or. keepK)) cycle
+          if (.not. (keepJ .or. keepK)) then
+             fs_dn = fs_dn + 1
+             cycle
+          endif
+          fs_call = fs_call + 1
           dk = cgto_engine(sk, bas)
           dl = cgto_engine(sl, bas)
           shls(1) = si; shls(2) = sj; shls(3) = sk; shls(4) = sl
           allocate(buf2e(di,dj,dk,dl))
           call twoe_engine(buf2e, shls, atm, size(atm,2), bas, nBases, env, int2e_opt)
           is = ao_offset(si); js = ao_offset(sj); ks = ao_offset(sk); ls = ao_offset(sl)
-          if (norvec_is_identity .and. klsh .ne. ijsh &
+          if (use_blk) then
+             o = pk_off(klsh)
+             fac = 1.0d0
+             if (si .eq. sj) fac = 0.5d0*fac
+             if (sk .eq. sl) fac = 0.5d0*fac
+             if (klsh .eq. ijsh) fac = 0.5d0*fac
+             fJ = fac*merge(1.0d0, 0.0d0, keepJ)
+             fK = fac*merge(1.0d0, 0.0d0, keepK)
+             do ss = 1,dl
+                cl = ls+ss
+                do rr = 1,dk
+                   ck = ks+rr
+                   tkl = 0
+                   pk = fJ*Ppk(o+rr+dk*(ss-1))
+                   do qq = 1,dj
+                      cjl = fK*Dsj(qq,cl); cjk = fK*Dsj(qq,ck)
+                      sjk = 0; sjl = 0
+                      do pp = 1,di
+                         v = buf2e(pp,qq,rr,ss)
+                         bJij(pp,qq) = bJij(pp,qq) + v*pk
+                         tkl = tkl + v*bPij(pp,qq)
+                         Ksi(pp,ck) = Ksi(pp,ck) + v*cjl
+                         sjk = sjk + v*Dsi(pp,cl)
+                         Ksi(pp,cl) = Ksi(pp,cl) + v*cjk
+                         sjl = sjl + v*Dsi(pp,ck)
+                      enddo
+                      Ksj(qq,ck) = Ksj(qq,ck) + fK*sjk
+                      Ksj(qq,cl) = Ksj(qq,cl) + fK*sjl
+                      if (.not. restricted) then
+                         cjl = fK*Esj(qq,cl); cjk = fK*Esj(qq,ck)
+                         sjk = 0; sjl = 0
+                         do pp = 1,di
+                            v = buf2e(pp,qq,rr,ss)
+                            Lsi(pp,ck) = Lsi(pp,ck) + v*cjl
+                            sjk = sjk + v*Esi(pp,cl)
+                            Lsi(pp,cl) = Lsi(pp,cl) + v*cjk
+                            sjl = sjl + v*Esi(pp,ck)
+                         enddo
+                         Lsj(qq,ck) = Lsj(qq,ck) + fK*sjk
+                         Lsj(qq,cl) = Lsj(qq,cl) + fK*sjl
+                      endif
+                   enddo
+                   Jpk_local(o+rr+dk*(ss-1)) = Jpk_local(o+rr+dk*(ss-1)) + 2.0d0*fJ*tkl
+                enddo
+             enddo
+          else if (norvec_is_identity .and. klsh .ne. ijsh &
               .and. is .gt. js+dj-1 .and. ks .gt. ls+dl-1 &
               .and. pq_max_shell(klsh) .lt. pq_min_shell(ijsh)) then
              do p = 1,di
@@ -787,6 +950,7 @@ subroutine jk_fused_core(nConts, nbatch, Ptot, Da, Db, J, Ka, Kb, is_incremental
                 enddo
              enddo
           else
+          fs_gen = fs_gen + 1; fs_genel = fs_genel + di*dj*dk*dl
           do p = 1,di
              e1 = is+p-1
              nrm1 = NorVEC(e1+1)
@@ -820,8 +984,39 @@ subroutine jk_fused_core(nConts, nbatch, Ptot, Da, Db, J, Ka, Kb, is_incremental
           endif
           deallocate(buf2e)
        enddo
+       if (use_blk) then
+          do col = 1,nConts
+             Kah_local(is+1:is+di,col) = Kah_local(is+1:is+di,col) + Ksi(1:di,col)
+             Kah_local(js+1:js+dj,col) = Kah_local(js+1:js+dj,col) + Ksj(1:dj,col)
+          enddo
+          if (.not. restricted) then
+             do col = 1,nConts
+                Kbh_local(is+1:is+di,col) = Kbh_local(is+1:is+di,col) + Lsi(1:di,col)
+                Kbh_local(js+1:js+dj,col) = Kbh_local(js+1:js+dj,col) + Lsj(1:dj,col)
+             enddo
+          endif
+          o = pk_off(ijsh)
+          do qq = 1,dj
+             do pp = 1,di
+                Jpk_local(o+pp+di*(qq-1)) = Jpk_local(o+pp+di*(qq-1)) + 2.0d0*bJij(pp,qq)
+             enddo
+          enddo
+       endif
     enddo
     !$omp end do
+    if (use_blk) then
+       do ijsh = 0,n_sig_pairs-1
+          si = sig_pair_ishl(ijsh); sj = sig_pair_jshl(ijsh)
+          di = cgto_engine(si,bas); dj = cgto_engine(sj,bas)
+          o = pk_off(ijsh)
+          do qq = 1,dj
+             do pp = 1,di
+                Jh_local(ao_offset(si)+pp,ao_offset(sj)+qq) = Jh_local(ao_offset(si)+pp,ao_offset(sj)+qq) &
+                                                           + Jpk_local(o+pp+di*(qq-1))
+             enddo
+          enddo
+       enddo
+    endif
     block
        integer :: merge_tid, merge_nthreads
        merge_nthreads = omp_get_num_threads()
@@ -831,10 +1026,19 @@ subroutine jk_fused_core(nConts, nbatch, Ptot, Da, Db, J, Ka, Kb, is_incremental
              Jt = Jt + J_local
              Kat = Kat + Ka_local
              if (.not. restricted) Kbt = Kbt + Kb_local
+             if (use_blk) then
+                Jt(1,:,:) = Jt(1,:,:) + (Jh_local + transpose(Jh_local))
+                Kat(1,:,:) = Kat(1,:,:) + (Kah_local + transpose(Kah_local))
+                if (.not. restricted) Kbt(1,:,:) = Kbt(1,:,:) + (Kbh_local + transpose(Kbh_local))
+             endif
           endif
        enddo
     end block
     deallocate(J_local,Ka_local,Kb_local)
+    if (use_blk) then
+       deallocate(Jh_local,Kah_local,bPij,bJij,Jpk_local,Dsi,Dsj,Ksi,Ksj)
+       if (.not. restricted) deallocate(Kbh_local,Esi,Esj,Lsi,Lsj)
+    endif
     !$omp end parallel
 
     do tq = 1,nConts
@@ -857,8 +1061,37 @@ subroutine jk_fused_core(nConts, nbatch, Ptot, Da, Db, J, Ka, Kb, is_incremental
        enddo
     endif
 
-    deallocate(Ptt,Dat,Dbt,Jt,Kat,Kbt)
+    deallocate(Ptt,Dat,Dbt,Jt,Kat,Kbt,pk_off)
+    if (allocated(Ppk)) deallocate(Ppk)
     deallocate(dmaxJ,dmaxK,ao_offset,pq_min_shell,pq_max_shell)
+    block
+       character(len=8) :: fse
+       integer :: fss
+       call get_environment_variable('ENGINE_JK_STATS', fse, status=fss)
+       if (fss .eq. 0 .and. trim(fse) .eq. '1') then
+          write(6,'(a,l2,a,l2,a,i11,a,i11,a,i11,a,i11,a,i11,a,i12)') ' JKFUSED incr=',is_incremental,' block=',use_blk, &
+             ' visited=',fs_visit,' cut_schwarz=',fs_sw,' cut_density=',fs_dn,' cint_calls=',fs_call, &
+             ' general=',fs_gen,' general_elems=',fs_genel
+          flush(6)
+       endif
+    end block
+
+contains
+
+    logical function near_symmetric(X)
+    real(8),intent(in) :: X(:,:)
+    real(8) :: amax, dmax
+    integer :: a, b
+    amax = maxval(abs(X))
+    dmax = 0
+    do b = 1,size(X,2)
+       do a = b+1,size(X,1)
+          dmax = max(dmax, abs(X(a,b) - X(b,a)))
+       enddo
+    enddo
+    near_symmetric = (dmax .le. 1.0d-14*amax)
+    end function near_symmetric
+
 end subroutine jk_fused_core
 
 subroutine jk_fused_core_1(nConts, Ptot, Da, Db, J, Ka, Kb, is_incremental)

@@ -718,7 +718,8 @@ itmax =150
 call engine_startup_mark("before SCFcycle")
 call prof_start("scf_total")
 block
-   call SCFcycle(info,Emax,Pmax,itmax,iconv,econv,do_force,opts%nmr .or. opts%cosx_hi_reconverge)
+   call SCFcycle(info,Emax,Pmax,itmax,iconv,econv,do_force, &
+                 opts%nmr .or. opts%cosx_hi_reconverge .or. (do_force .and. cosx_enabled .and. .not. opts%quiet))
 end block
 call prof_stop("scf_total")
 block
@@ -730,6 +731,12 @@ block
    opts%e_exx = scf_hist_last_exact_exchange() ; opts%e_xc = scf_hist_last_exc() ; opts%e_nuc = scf_hist_last_erep()
    call vv10_report(opts%e_vv10, opts%vv10_used)
 end block
+if (len_trim(opts%chk_out) > 0 .and. iconv == 1) then
+   block
+      use mod_checkpoint, only: checkpoint_write
+      call checkpoint_write(trim(opts%chk_out), Pa, Pb)
+   end block
+endif
 block
    use mod_tddft, only: tddft_stability
    use mod_cosmo_state, only: cosmo_enabled
@@ -898,6 +905,47 @@ block
    call get_environment_variable("ENGINE_HESSIAN_DEBUG2E_DIRECT", envval, status=envstat)
    if (envstat == 0 .and. iconv == 1) then
       call integrals_hessian_debug_check2e_direct(Nconts, Natoms, Pa, Pb, HF_exchange_frac)
+      stop
+   endif
+end block
+
+block
+   use mod_xc_hess_gresp, only: xc_gresp_selftest
+   character(32) :: envgr
+   integer :: envstatgr
+   real(8),allocatable :: Pgr(:,:,:)
+   call get_environment_variable("ENGINE_XC_GRESP_TEST", envgr, status=envstatgr)
+   if (envstatgr == 0 .and. iconv == 1) then
+      if (n_alpha /= n_beta .or. Multi /= 1) then
+         allocate(Pgr(Nconts,Nconts,2))
+         Pgr(:,:,1) = Pa ; Pgr(:,:,2) = Pb
+         call xc_gresp_selftest(Nconts, 2, Pgr, n_alpha, C_a(:,1:n_alpha), n_beta, C_b(:,1:n_beta))
+      else
+         allocate(Pgr(Nconts,Nconts,1))
+         Pgr(:,:,1) = Pa
+         call xc_gresp_selftest(Nconts, 1, Pgr, n_alpha, C_a(:,1:n_alpha), n_alpha, C_a(:,1:n_alpha))
+      endif
+      stop
+   endif
+end block
+
+block
+   use mod_vv10_hess, only: vv10h_selftest, vv10h_timing
+   character(32) :: envvh
+   integer :: envstatvh
+   real(8),allocatable :: Cvh(:,:)
+   call get_environment_variable("ENGINE_VV10_HESS_TEST", envvh, status=envstatvh)
+   if (envstatvh == 0 .and. iconv == 1) then
+      allocate(Cvh(Nconts,n_alpha+n_beta))
+      Cvh(:,1:n_alpha) = C_a(:,1:n_alpha)
+      if (n_alpha /= n_beta .or. Multi /= 1) then
+         Cvh(:,n_alpha+1:) = C_b(:,1:n_beta)
+         call vv10h_selftest(Nconts, Pa+Pb, n_alpha+n_beta, Cvh)
+      else if (trim(envvh) == 'time') then
+         call vv10h_timing(Nconts, Pa+Pb, n_alpha, Cvh)
+      else
+         call vv10h_selftest(Nconts, Pa+Pb, n_alpha, Cvh)
+      endif
       stop
    endif
 end block
@@ -1902,9 +1950,8 @@ block
          print *, "       fitting metric inverse. Use K='cosx' (RIJCOSX) or K='exact'."
          error stop "analytic Hessian: K='RI' not supported"
       endif
-      if (xc_uses_vv10()) then
-         print *, "WARNING: analytic Hessian omits the VV10 nonlocal term (second derivative of E_VV10);"
-         print *, "         frequencies are off by up to ~14 cm-1 (methylamine wB97M-V/def2-SVP)."
+      if (xc_uses_vv10() .and. engine_vv10_nonself) then
+         print *, "WARNING: analytic Hessian omits the VV10 nonlocal term (vv10_nonself: it is not in the SCF)."
       endif
       block
          use mod_hessian_freq, only: hess_classical

@@ -25,6 +25,8 @@
 void CINTrys_roots1_grids_batch(int npts, const double *X, double *roots, double *weights);
 void CINTrys_roots2_grids_batch(int npts, const double *X, double *roots, double *weights);
 void CINTrys_roots3_grids_batch(int npts, const double *X, double *roots, double *weights);
+void CINTrys_roots4_grids_batch(int npts, const double *X, double *roots, double *weights);
+void CINTrys_roots5_grids_batch(int npts, const double *X, double *roots, double *weights);
 
 void CINTinit_int1e_grids_EnvVars(CINTEnvVars *envs, FINT *ng, FINT *shls,
                                   FINT *atm, FINT natm,
@@ -127,21 +129,23 @@ FINT CINTg0_1e_grids_nm(double *g, double cutoff,
         assert(zeta >= 0);
         if (omega == 0. && zeta == 0.) {
                 fac1 = envs->fac[0] / aij;
-                if (nroots <= 3) {
+                if (nroots <= 5) {
                         /* Bucketed/vectorized nroots=1..3 path - see
                          * rys_roots_grids_batch.c's own top comment. Only
                          * this (omega==0,zeta==0) branch, the common case
                          * for plain HF/hybrid-DFT exchange with no range
                          * separation - COSX's own use case. */
                         double xbatch[GRID_BLKSIZE];
-                        double rbatch[GRID_BLKSIZE*3], wbatch2[GRID_BLKSIZE*3];
+                        double rbatch[GRID_BLKSIZE*5], wbatch2[GRID_BLKSIZE*5];
                         for (ig = 0; ig < bgrids; ig++) {
                                 xbatch[ig] = aij * RGSQUARE(rijrg, ig);
                         }
                         switch (nroots) {
                         case 1: CINTrys_roots1_grids_batch(bgrids, xbatch, rbatch, wbatch2); break;
                         case 2: CINTrys_roots2_grids_batch(bgrids, xbatch, rbatch, wbatch2); break;
-                        default: CINTrys_roots3_grids_batch(bgrids, xbatch, rbatch, wbatch2); break;
+                        case 3: CINTrys_roots3_grids_batch(bgrids, xbatch, rbatch, wbatch2); break;
+                        case 4: CINTrys_roots4_grids_batch(bgrids, xbatch, rbatch, wbatch2); break;
+                        default: CINTrys_roots5_grids_batch(bgrids, xbatch, rbatch, wbatch2); break;
                         }
                         for (ig = 0; ig < bgrids; ig++) {
                                 for (i = 0; i < nroots; i++) {
@@ -169,10 +173,10 @@ FINT CINTg0_1e_grids_nm(double *g, double cutoff,
                 theta = omega2 / (omega2 + aij);
                 sqrt_theta = sqrt(theta);
                 double fac_lr = fac1 * sqrt_theta * lrc;
-                if (rorder <= 3) {
+                if (rorder <= 5) {
                         double xbatch[GRID_BLKSIZE], xbatch2[GRID_BLKSIZE];
-                        double rbatch[GRID_BLKSIZE*3], wbatch2[GRID_BLKSIZE*3];
-                        double rbatchb[GRID_BLKSIZE*3], wbatchb[GRID_BLKSIZE*3];
+                        double rbatch[GRID_BLKSIZE*5], wbatch2[GRID_BLKSIZE*5];
+                        double rbatchb[GRID_BLKSIZE*5], wbatchb[GRID_BLKSIZE*5];
                         for (ig = 0; ig < bgrids; ig++) {
                                 xbatch[ig] = aij * RGSQUARE(rijrg, ig);
                                 xbatch2[ig] = theta * xbatch[ig];
@@ -182,8 +186,12 @@ FINT CINTg0_1e_grids_nm(double *g, double cutoff,
                                 CINTrys_roots1_grids_batch(bgrids, xbatch2, rbatchb, wbatchb); break;
                         case 2: CINTrys_roots2_grids_batch(bgrids, xbatch, rbatch, wbatch2);
                                 CINTrys_roots2_grids_batch(bgrids, xbatch2, rbatchb, wbatchb); break;
-                        default: CINTrys_roots3_grids_batch(bgrids, xbatch, rbatch, wbatch2);
+                        case 3: CINTrys_roots3_grids_batch(bgrids, xbatch, rbatch, wbatch2);
                                 CINTrys_roots3_grids_batch(bgrids, xbatch2, rbatchb, wbatchb); break;
+                        case 4: CINTrys_roots4_grids_batch(bgrids, xbatch, rbatch, wbatch2);
+                                CINTrys_roots4_grids_batch(bgrids, xbatch2, rbatchb, wbatchb); break;
+                        default: CINTrys_roots5_grids_batch(bgrids, xbatch, rbatch, wbatch2);
+                                CINTrys_roots5_grids_batch(bgrids, xbatch2, rbatchb, wbatchb); break;
                         }
                         for (ig = 0; ig < bgrids; ig++) {
                                 for (i = 0; i < rorder; i++) {
@@ -274,7 +282,7 @@ FINT CINTg0_1e_grids_nm(double *g, double cutoff,
                         a0 *= theta;
                         fac1 *= sqrt(theta);
                 }
-                if (nroots <= 3) {
+                if (nroots <= 5) {
                         /* Same bucketed/vectorized path as the (omega==0,
                          * zeta==0) branch above - reused verbatim here.
                          * This branch calls the very same CINTrys_roots,
@@ -290,14 +298,16 @@ FINT CINTg0_1e_grids_nm(double *g, double cutoff,
                          * Bit-identical to that scalar loop (see
                          * rys_roots_grids_batch.c's own top comment). */
                         double xbatch[GRID_BLKSIZE];
-                        double rbatch[GRID_BLKSIZE*3], wbatch2[GRID_BLKSIZE*3];
+                        double rbatch[GRID_BLKSIZE*5], wbatch2[GRID_BLKSIZE*5];
                         for (ig = 0; ig < bgrids; ig++) {
                                 xbatch[ig] = a0 * RGSQUARE(rijrg, ig);
                         }
                         switch (nroots) {
                         case 1: CINTrys_roots1_grids_batch(bgrids, xbatch, rbatch, wbatch2); break;
                         case 2: CINTrys_roots2_grids_batch(bgrids, xbatch, rbatch, wbatch2); break;
-                        default: CINTrys_roots3_grids_batch(bgrids, xbatch, rbatch, wbatch2); break;
+                        case 3: CINTrys_roots3_grids_batch(bgrids, xbatch, rbatch, wbatch2); break;
+                        case 4: CINTrys_roots4_grids_batch(bgrids, xbatch, rbatch, wbatch2); break;
+                        default: CINTrys_roots5_grids_batch(bgrids, xbatch, rbatch, wbatch2); break;
                         }
                         for (ig = 0; ig < bgrids; ig++) {
                                 for (i = 0; i < nroots; i++) {

@@ -11,13 +11,14 @@ public :: get_memory_budget_bytes
 public :: get_store_threshold_bytes
 public :: engine_mem_cap_bytes
 public :: get_process_memory_bytes
-public :: mem_mark, mem_inv_add, mem_inv_report
+public :: mem_mark, mem_window, mem_inv_add, mem_inv_report
 public :: engine_avail_at_start_bytes
 public :: release_free_memory
 
 integer(8),parameter :: FALLBACK_BYTES = 8_8*1024_8*1024_8*1024_8
 
 integer(8) :: engine_mem_cap_bytes = 0_8
+integer(8) :: hwm_floor = 0_8
 
 integer(8) :: engine_avail_at_start_bytes = 0_8
 
@@ -92,6 +93,7 @@ subroutine get_process_memory_bytes(rss_bytes, hwm_bytes)
        endif
     enddo
     close(unit)
+    hwm_bytes = max(hwm_bytes, hwm_floor)
 end subroutine get_process_memory_bytes
 
 integer(8) function get_store_threshold_bytes() result(bytes)
@@ -161,11 +163,53 @@ subroutine mem_mark(label, verbose)
     character(len=*),intent(in) :: label
     integer,intent(in) :: verbose
     integer(8) :: rss, hwm
+    character(len=40) :: gtxt
     if (verbose .lt. 2) return
     call get_process_memory_bytes(rss, hwm)
-    print '(A,A,A,F7.2,A,F7.2,A)', " [mem] ", label, ": RSS ", real(rss,8)/1024.0d0**3, " GB, peak ", real(hwm,8)/1024.0d0**3, " GB"
+    gtxt = ''
+    print '(A,A,A,F7.2,A,F7.2,A,A)', " [mem] ", label, ": RSS ", real(rss,8)/1024.0d0**3, " GB, peak ", &
+          real(hwm,8)/1024.0d0**3, " GB", trim(gtxt)
     call flush(6)
 end subroutine mem_mark
+
+subroutine mem_window(label, verbose)
+    implicit none
+    character(len=*),intent(in) :: label
+    integer,intent(in) :: verbose
+    integer(8) :: rss, hwm
+    integer :: u, ios
+    if (verbose .lt. 2) return
+    call get_process_memory_bytes(rss, hwm)
+    hwm_floor = hwm
+    call raw_hwm(hwm)
+    print '(A,A,A,F7.2,A,F7.2,A)', " [mem] ", label, ": RSS ", real(rss,8)/1024.0d0**3, " GB, peak since the last mark ", &
+          real(hwm,8)/1024.0d0**3, " GB"
+    call flush(6)
+    open(newunit=u, file="/proc/self/clear_refs", status="old", action="write", iostat=ios)
+    if (ios .eq. 0) then
+       write(u,'(A)',iostat=ios) "5"
+       close(u)
+    endif
+contains
+    subroutine raw_hwm(h)
+    integer(8),intent(out) :: h
+    integer :: un, io
+    character(256) :: line
+    integer(8) :: kb
+    h = 0_8
+    open(newunit=un,file="/proc/self/status",status="old",action="read",iostat=io)
+    if (io /= 0) return
+    do
+       read(un,"(A)",iostat=io) line
+       if (io /= 0) exit
+       if (index(line,"VmHWM:") == 1) then
+          read(line(7:),*,iostat=io) kb
+          if (io == 0) h = kb * 1024_8
+       endif
+    enddo
+    close(un)
+    end subroutine raw_hwm
+end subroutine mem_window
 
 subroutine mem_inv_add(name, bytes)
     implicit none

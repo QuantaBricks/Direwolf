@@ -478,7 +478,7 @@ standard state and lists the modes left out of the vibrational sums (imaginary o
 `water.modes.csv` (per-mode, per-atom displacements) and `water.freq.molden` (animate in Molden/Jmol/Avogadro).
 
 Limitations: `K = 'RI'` is not supported
-(use `'cosx'` or `'exact'`); VV10 functionals omit the nonlocal second derivative; external point charges
+(use `'cosx'` or `'exact'`); external point charges
 are rejected; COSMO IR intensities are accurate to ~10 % on the main bands.
 
 ### Static polarizability

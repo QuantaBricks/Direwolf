@@ -289,12 +289,16 @@ module subroutine build_exchange_store(nConts, Da, Db, Ka, Kb)
     real(8),intent(in) :: Da(nConts,nConts), Db(nConts,nConts)
     real(8),intent(out) :: Ka(nConts,nConts), Kb(nConts,nConts)
     integer(8) :: t
+    integer :: pq_t,rs_t,a1,a2,a3,a4
+    logical :: same_spin,n12,n34
+    real(8) :: w
     real(8),allocatable :: Ka_local(:,:), Kb_local(:,:)
 
-    if (.not. exchange_list_built) then
-       call build_exchange_pk_list(nConts)
-       exchange_list_built = .true.
+    if (.not. coulomb_list_built) then
+       call build_coulomb_pk_list(nConts)
+       coulomb_list_built = .true.
     endif
+    same_spin = all(Da == Db)
 
     Ka = 0
     Kb = 0
@@ -303,12 +307,21 @@ module subroutine build_exchange_store(nConts, Da, Db, Ka, Kb)
     Ka_local = 0.0d0
     Kb_local = 0.0d0
     !$omp do schedule(static)
-    do t = 1,cK_n
-       Ka_local(cK_i(t),cK_j(t)) = Ka_local(cK_i(t),cK_j(t)) + cK_val(t)*Da(cK_k(t),cK_l(t))
-       Kb_local(cK_i(t),cK_j(t)) = Kb_local(cK_i(t),cK_j(t)) + cK_val(t)*Db(cK_k(t),cK_l(t))
-       if (cK_i(t) .ne. cK_j(t)) then
-          Ka_local(cK_j(t),cK_i(t)) = Ka_local(cK_j(t),cK_i(t)) + cK_val(t)*Da(cK_k(t),cK_l(t))
-          Kb_local(cK_j(t),cK_i(t)) = Kb_local(cK_j(t),cK_i(t)) + cK_val(t)*Db(cK_k(t),cK_l(t))
+    do t = 1,cPK_n
+       pq_t = cPK_pq(t); rs_t = cPK_rs(t)
+       a1 = cPK_pp(pq_t); a2 = cPK_qq(pq_t); a3 = cPK_pp(rs_t); a4 = cPK_qq(rs_t)
+       w = cPK_val(t)
+       if (pq_t .eq. rs_t) w = 0.5d0*w
+       n12 = (a1 .ne. a2); n34 = (a3 .ne. a4)
+       Ka_local(a1,a3) = Ka_local(a1,a3) + w*Da(a2,a4)
+       if (n12) Ka_local(a2,a3) = Ka_local(a2,a3) + w*Da(a1,a4)
+       if (n34) Ka_local(a1,a4) = Ka_local(a1,a4) + w*Da(a2,a3)
+       if (n12 .and. n34) Ka_local(a2,a4) = Ka_local(a2,a4) + w*Da(a1,a3)
+       if (.not. same_spin) then
+          Kb_local(a1,a3) = Kb_local(a1,a3) + w*Db(a2,a4)
+          if (n12) Kb_local(a2,a3) = Kb_local(a2,a3) + w*Db(a1,a4)
+          if (n34) Kb_local(a1,a4) = Kb_local(a1,a4) + w*Db(a2,a3)
+          if (n12 .and. n34) Kb_local(a2,a4) = Kb_local(a2,a4) + w*Db(a1,a3)
        endif
     enddo
     !$omp end do
@@ -325,6 +338,12 @@ module subroutine build_exchange_store(nConts, Da, Db, Ka, Kb)
     end block
     deallocate(Ka_local,Kb_local)
     !$omp end parallel
+    Ka = Ka + transpose(Ka)
+    if (same_spin) then
+       Kb = Ka
+    else
+       Kb = Kb + transpose(Kb)
+    endif
 end subroutine build_exchange_store
 
 module subroutine build_exchange_store_batch(nConts, nbatch, Da, Db, Ka, Kb)
@@ -334,13 +353,16 @@ module subroutine build_exchange_store_batch(nConts, nbatch, Da, Db, Ka, Kb)
     real(8),intent(in) :: Da(nConts,nConts,nbatch), Db(nConts,nConts,nbatch)
     real(8),intent(out) :: Ka(nConts,nConts,nbatch), Kb(nConts,nConts,nbatch)
     integer(8) :: t
-    integer :: m
+    integer :: m,pq_t,rs_t,a1,a2,a3,a4
+    logical :: same_spin,n12,n34
+    real(8) :: w
     real(8),allocatable :: Ka_local(:,:,:), Kb_local(:,:,:)
 
-    if (.not. exchange_list_built) then
-       call build_exchange_pk_list(nConts)
-       exchange_list_built = .true.
+    if (.not. coulomb_list_built) then
+       call build_coulomb_pk_list(nConts)
+       coulomb_list_built = .true.
     endif
+    same_spin = all(Da == Db)
 
     Ka = 0.0d0
     Kb = 0.0d0
@@ -349,13 +371,22 @@ module subroutine build_exchange_store_batch(nConts, nbatch, Da, Db, Ka, Kb)
     Ka_local = 0.0d0
     Kb_local = 0.0d0
     !$omp do schedule(static)
-    do t = 1,cK_n
+    do t = 1,cPK_n
+       pq_t = cPK_pq(t); rs_t = cPK_rs(t)
+       a1 = cPK_pp(pq_t); a2 = cPK_qq(pq_t); a3 = cPK_pp(rs_t); a4 = cPK_qq(rs_t)
+       w = cPK_val(t)
+       if (pq_t .eq. rs_t) w = 0.5d0*w
+       n12 = (a1 .ne. a2); n34 = (a3 .ne. a4)
        do m = 1,nbatch
-          Ka_local(cK_i(t),cK_j(t),m) = Ka_local(cK_i(t),cK_j(t),m) + cK_val(t)*Da(cK_k(t),cK_l(t),m)
-          Kb_local(cK_i(t),cK_j(t),m) = Kb_local(cK_i(t),cK_j(t),m) + cK_val(t)*Db(cK_k(t),cK_l(t),m)
-          if (cK_i(t) .ne. cK_j(t)) then
-             Ka_local(cK_j(t),cK_i(t),m) = Ka_local(cK_j(t),cK_i(t),m) + cK_val(t)*Da(cK_k(t),cK_l(t),m)
-             Kb_local(cK_j(t),cK_i(t),m) = Kb_local(cK_j(t),cK_i(t),m) + cK_val(t)*Db(cK_k(t),cK_l(t),m)
+          Ka_local(a1,a3,m) = Ka_local(a1,a3,m) + w*Da(a2,a4,m)
+          if (n12) Ka_local(a2,a3,m) = Ka_local(a2,a3,m) + w*Da(a1,a4,m)
+          if (n34) Ka_local(a1,a4,m) = Ka_local(a1,a4,m) + w*Da(a2,a3,m)
+          if (n12 .and. n34) Ka_local(a2,a4,m) = Ka_local(a2,a4,m) + w*Da(a1,a3,m)
+          if (.not. same_spin) then
+             Kb_local(a1,a3,m) = Kb_local(a1,a3,m) + w*Db(a2,a4,m)
+             if (n12) Kb_local(a2,a3,m) = Kb_local(a2,a3,m) + w*Db(a1,a4,m)
+             if (n34) Kb_local(a1,a4,m) = Kb_local(a1,a4,m) + w*Db(a2,a3,m)
+             if (n12 .and. n34) Kb_local(a2,a4,m) = Kb_local(a2,a4,m) + w*Db(a1,a3,m)
           endif
        enddo
     enddo
@@ -373,6 +404,14 @@ module subroutine build_exchange_store_batch(nConts, nbatch, Da, Db, Ka, Kb)
     end block
     deallocate(Ka_local,Kb_local)
     !$omp end parallel
+    do m = 1,nbatch
+       Ka(:,:,m) = Ka(:,:,m) + transpose(Ka(:,:,m))
+       if (same_spin) then
+          Kb(:,:,m) = Ka(:,:,m)
+       else
+          Kb(:,:,m) = Kb(:,:,m) + transpose(Kb(:,:,m))
+       endif
+    enddo
 end subroutine build_exchange_store_batch
 
 module subroutine integrals_build_exchange_batch(nConts, nbatch, Da, Db, Ka, Kb)

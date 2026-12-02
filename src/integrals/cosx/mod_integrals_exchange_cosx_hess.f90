@@ -4,13 +4,13 @@
 ! COSX analytic exchange Hessian at FIXED density - descendant submodule of
 
 submodule (mod_integrals:exchange_cosx_impl) exchange_cosx_hess_impl
-use mod_fixq, only: to_q, from_q
+use mod_fixq, only: to_q, from_q, to_q8, from_q8
 use omp_lib, only: omp_get_thread_num, omp_get_num_threads, omp_get_wtime, omp_get_max_threads, &
                    omp_lock_kind, omp_init_lock, omp_set_lock, omp_unset_lock, omp_destroy_lock
 use MOL_info, only: natoms, engine_verbose
 use GRID_info, only: cosx_becke_treutler
 interface
-   subroutine vv10_nlc_weight_gradient(np, coor, atom_of, nper, rho, eps, wquad, beta_v, gv_wt, dwdr_out)
+   subroutine vv10_nlc_weight_gradient(np, coor, atom_of, nper, rho, eps, wquad, beta_v, gv_wt, dwdr_out, treutler_aij)
    use MOL_info, only: natoms
    implicit none
    integer,intent(in) :: np, nper
@@ -19,6 +19,7 @@ interface
    real(8),intent(in) :: rho(np), eps(np), wquad(np), beta_v
    real(8),intent(out) :: gv_wt(natoms,3)
    real(8),optional,intent(out) :: dwdr_out(3,natoms,np)
+   logical,optional,intent(in) :: treutler_aij
    end subroutine vv10_nlc_weight_gradient
    subroutine vv10_nlc_weight_hessian_multi(np, coor, atom_of, wquad, nf, fct, hess_out)
      use MOL_info, only: natoms
@@ -64,7 +65,7 @@ real(8) :: pymax, pcol
 real(8),allocatable :: cmx(:)
 logical :: lowrank
 integer(omp_lock_kind),allocatable :: zlock(:)
-integer(16),allocatable :: XKsum(:,:,:,:)
+integer(8),allocatable :: XKsum(:,:,:,:)
 integer(omp_lock_kind),allocatable :: xklk(:)
 real(8),allocatable :: cnrm(:,:)
 integer,allocatable :: ao_sh(:)
@@ -72,7 +73,7 @@ integer :: nab
 real(8),allocatable :: dS1c(:,:,:)
 logical :: lrfit
 real(8),allocatable :: Zt(:,:,:,:)
-integer(16),allocatable :: Ztq(:,:,:,:)
+integer(8),allocatable :: Ztq(:,:,:,:)
 real(8) :: hs_rsomega
 real(8) :: hs_lrc = 0.0d0
 
@@ -219,7 +220,7 @@ integer,intent(in) :: nConts, natoms
 real(8),intent(in) :: Da(nConts,nConts), Db(nConts,nConts)
 real(8),intent(in) :: RSomega
 real(8),intent(out) :: d2Ea(3,natoms,3,natoms), d2Eb(3,natoms,3,natoms)
-real(8),intent(out),optional :: Kxa(nConts,nConts,3,natoms), Kxb(nConts,nConts,3,natoms)
+real(8),intent(out),optional :: Kxa(:,:,:,:), Kxb(:,:,:,:)
 real(8),intent(in),optional :: Cocca(:,:), Coccb(:,:)
 real(8),intent(in),optional :: lrcoef
 hs_rsomega = RSomega
@@ -265,8 +266,10 @@ npts = cosx_npts_hi
 nblocks = cosx_nblk_hi
 same_spin = all(Da .eq. Db)
 ns = merge(1, 2, same_spin)
-call get_environment_variable("ENGINE_COSX_HESS_VERBOSE", envs)
-verbose = (trim(envs) .eq. "1")
+block
+   use MOL_info, only: engine_verbose
+   verbose = engine_verbose .ge. 2
+end block
 kscreen_h = 1.0d-10
 call get_environment_variable("ENGINE_COSX_HESS_KSCREEN", envs)
 if (len_trim(envs) .gt. 0) read(envs,*) kscreen_h
@@ -320,6 +323,7 @@ zero_np = 0.0d0
 call vv10_nlc_weight_gradient(npts, cosx_coor_hi, cosx_atom_hi, max(npts/max(natoms,1),1), &
      zero_np, zero_np, cosx_w_hi, 0.0d0, gvdum, dwdr)
 if (verbose) print '(A,F8.3)', " COSX HESS setup: weight gradient ", omp_get_wtime()-t0
+if (verbose) flush(6)
 call hmem("start  ")
 if (verbose) then
    block
@@ -406,21 +410,24 @@ if (kproj) then
       enddo
       lowrank = (derr .lt. 1.0d-10)
       if (verbose) print '(A,ES10.3,A,L2)', " COSX HESS max|D - C C^T| =", derr, "  low-rank fit tangents:", lowrank
+      if (verbose) flush(6)
       deallocate(dcc)
    end block
 endif
 t0 = omp_get_wtime()
 lrfit = .false.
 if (fit) then
+   lrfit = kproj .and. 3.0d0*8.0d0*dble(n)**2*dble(N3) .gt. 1.0d9
    call get_environment_variable("ENGINE_COSX_HESS_LRFIT", envs)
-   lrfit = (trim(envs) .eq. "1")
+   if (trim(envs) .eq. "1") lrfit = .true.
+   if (trim(envs) .eq. "0") lrfit = .false.
 endif
 if (fit .and. lrfit) then
    block
       real(8),allocatable :: Sb(:,:,:), Pb(:,:,:), dH1e(:,:,:)
       real(8) :: symem
       integer :: a_lo, a_hi, nyb, y0, yl
-      symem = 512.0d6
+      symem = 2.0d9
       call get_environment_variable("ENGINE_COSX_HESS_SYMEM", envs)
       if (len_trim(envs) .gt. 0) read(envs,*) symem
       nab = int(symem/(120.0d0*dble(n)**2))
@@ -452,14 +459,17 @@ if (fit .and. lrfit) then
       enddo
       if (verbose) print '(A,F8.3,A,I0,A)', " COSX HESS setup: S^y, P^y -> PtC   ", omp_get_wtime()-t0, &
             "   (", nab, " atoms per range)"
+      if (verbose) flush(6)
    end block
 else if (fit) then
    allocate(Sy(n,n,N3), Py(n,n,N3))
    call hess_snum_first(Sy)
    if (verbose) print '(A,F8.3)', " COSX HESS setup: + S^y numeric    ", omp_get_wtime()-t0
+   if (verbose) flush(6)
    call hmem("S^y    ")
    call hess_fit_py(Sy, Py)
    if (verbose) print '(A,F8.3)', " COSX HESS setup: + P^y            ", omp_get_wtime()-t0
+   if (verbose) flush(6)
    call hmem("P^y    ")
    allocate(PtC(n,nop,N3,ns), XWg(n,nop,ns))
    XWg = 0.0d0
@@ -477,13 +487,13 @@ endif
 if (fit) then
    allocate(Zt(n,nop,N3,ns), Ztq(n,nop,N3,ns))
    Zt = 0.0d0
-   Ztq = 0_16
+   Ztq = 0_8
 endif
 t_setup = t_setup + (omp_get_wtime() - t0)
 t0 = omp_get_wtime()
 call hess_main_pass()
 if (allocated(Ztq)) then
-   Zt = Zt + from_q(Ztq)
+   Zt = Zt + from_q8(Ztq)
    deallocate(Ztq)
 endif
 call hmem("main   ")
@@ -569,6 +579,7 @@ end block
 if (fit) deallocate(uall)
 t_fit = t_fit + (omp_get_wtime() - t0)
 if (verbose) print '(A,F8.3)', " COSX HESS fit + weight hessians (T1, T6b):", t_fit
+if (verbose) flush(6)
 call hmem("fit    ")
 
 do is = 1,ns

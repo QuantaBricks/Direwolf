@@ -64,13 +64,13 @@ configure_file(
   "${PROJECT_BINARY_DIR}/include/cint.h")
 
 set(cintSrc
-  src/c2f.c src/cart2sph.c src/cint1e.c src/cint2e.c src/cint_bas.c
+  src/c2f.c src/cart2sph.c src/cint1e.c src/cint2e.c src/cint2e_ip123.c src/cint_bas.c
   src/fblas.c src/g1e.c src/g2e.c src/misc.c src/optimizer.c
   src/fmt.c src/rys_wheeler.c src/eigh.c src/rys_roots.c src/find_roots.c
   src/cint2c2e.c src/g2c2e.c src/cint3c2e.c src/g3c2e.c
   src/cint3c1e.c src/g3c1e.c src/breit.c
   src/cint1e_a.c src/cint3c1e_a.c
-  src/cint1e_grids.c src/g1e_grids.c src/rys_roots_grids_batch.c
+  src/cint1e_grids.c src/g1e_grids.c src/rys_roots_grids_batch.c src/rys_roots_grids_batch45.c
   src/autocode/breit1.c src/autocode/dkb.c src/autocode/gaunt1.c
   src/autocode/grad1.c src/autocode/grad2.c src/autocode/hess.c
   src/autocode/int3c1e.c src/autocode/int3c2e.c src/autocode/intor1.c
@@ -174,7 +174,7 @@ set(CintHeaders
 include(CheckCCompilerFlag)
 check_c_compiler_flag("-march=native" CINT_GRIDS_BATCH_SUPPORTS_MARCH_NATIVE)
 if(CINT_GRIDS_BATCH_SUPPORTS_MARCH_NATIVE)
-  set_source_files_properties(src/rys_roots_grids_batch.c PROPERTIES COMPILE_FLAGS "-march=native")
+  set_source_files_properties(src/rys_roots_grids_batch.c src/rys_roots_grids_batch45.c PROPERTIES COMPILE_FLAGS "-march=native")
 endif()
 
 add_library(cint ${cintSrc})

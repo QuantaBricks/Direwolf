@@ -102,6 +102,7 @@ objects = $(BUILDDIR)/mod_xcgrid_defaults.o \
           $(BUILDDIR)/mod_xc.o \
           $(BUILDDIR)/mod_vv10.o \
           $(BUILDDIR)/mod_vv10_aca.o \
+          $(BUILDDIR)/mod_vv10_pair.o \
           $(BUILDDIR)/mod_dispersion.o \
           $(BUILDDIR)/mod_dispersion_d3.o \
           $(BUILDDIR)/mod_dispersion_d4.o \
@@ -160,6 +161,8 @@ objects = $(BUILDDIR)/mod_xcgrid_defaults.o \
           $(BUILDDIR)/DFT_vv10_pass.o \
           $(BUILDDIR)/DFT_shellpair.o \
           $(BUILDDIR)/xc_hess.o \
+          $(BUILDDIR)/mod_vv10_hess.o \
+          $(BUILDDIR)/mod_xc_hess_gresp.o \
           $(BUILDDIR)/force.o \
           $(BUILDDIR)/engine.o
 
@@ -243,6 +246,16 @@ $(BUILDDIR)/mod_vv10_aca.o: src/xc/mod_vv10_aca.f90 | $(BUILDDIR)
 # filled-in WB97MV cell appeared to validate but was really still the
 # SMOOTHDFT/REGULAR sentinel fallback).
 $(BUILDDIR)/mod_data.o: $(BUILDDIR)/mod_xcgrid_defaults.o data/xcgrid_theory_levels.h
+
+# the pair kernels of the VV10 Hessian, same flags and reason as mod_vv10
+$(BUILDDIR)/mod_vv10_pair.o: src/xc/mod_vv10_pair.f90 | $(BUILDDIR)
+	$(FORT90) $(tagCOMP) -funsafe-math-optimizations -march=$(MARCH) $< -o $@
+
+$(BUILDDIR)/mod_vv10_hess.o: src/xc/mod_vv10_hess.f90 $(BUILDDIR)/mod_integrals.o $(BUILDDIR)/xc_hess.o $(BUILDDIR)/mod_vv10.o $(BUILDDIR)/mod_vv10_pair.o $(BUILDDIR)/mod_data.o | $(BUILDDIR)
+	$(FORT90) $(tagCOMP) -march=$(MARCH) $< -o $@
+
+$(BUILDDIR)/mod_xc_hess_gresp.o: src/xc/mod_xc_hess_gresp.f90 $(BUILDDIR)/mod_vv10_hess.o $(BUILDDIR)/xc_hess.o $(BUILDDIR)/mod_xc.o $(BUILDDIR)/mod_data.o | $(BUILDDIR)
+	$(FORT90) $(tagCOMP) -march=$(MARCH) $< -o $@
 
 $(BUILDDIR)/mod_vv10.o: src/xc/mod_vv10.f90 $(BUILDDIR)/mod_data.o | $(BUILDDIR)
 	$(FORT90) $(tagCOMP) -funsafe-math-optimizations -march=$(MARCH) $< -o $@
@@ -433,8 +446,8 @@ $(BUILDDIR)/mod_integrals_force.o    : $(BUILDDIR)/mod_integrals.o $(BUILDDIR)/m
 $(BUILDDIR)/mod_integrals_hessian.o  : $(BUILDDIR)/mod_integrals.o $(BUILDDIR)/mod_data.o
 $(BUILDDIR)/hessian_1e.o             : $(BUILDDIR)/mod_integrals.o
 $(BUILDDIR)/hessian_2e_df_j.o        : $(BUILDDIR)/mod_integrals.o $(BUILDDIR)/mod_profile.o
-$(BUILDDIR)/hessian_freq.o           : $(BUILDDIR)/mod_engine_report.o
-$(BUILDDIR)/cpscf.o                  : $(BUILDDIR)/mod_engine_report.o $(BUILDDIR)/mod_integrals.o $(BUILDDIR)/mod_data.o $(BUILDDIR)/mod_exchange.o $(BUILDDIR)/hessian_freq.o $(BUILDDIR)/xc_hess.o $(BUILDDIR)/mod_cosmo_hessian.o
+$(BUILDDIR)/hessian_freq.o           : $(BUILDDIR)/mod_engine_report.o $(BUILDDIR)/mod_data.o
+$(BUILDDIR)/cpscf.o                  : $(BUILDDIR)/mod_vv10_hess.o $(BUILDDIR)/mod_xc_hess_gresp.o $(BUILDDIR)/mod_engine_report.o $(BUILDDIR)/mod_integrals.o $(BUILDDIR)/mod_data.o $(BUILDDIR)/mod_exchange.o $(BUILDDIR)/hessian_freq.o $(BUILDDIR)/xc_hess.o $(BUILDDIR)/mod_cosmo_hessian.o
 $(BUILDDIR)/cpscf_hessian.o          : $(BUILDDIR)/cpscf.o
 $(BUILDDIR)/cpscf_uhf.o              : $(BUILDDIR)/cpscf.o
 $(BUILDDIR)/cpscf_rhf.o              : $(BUILDDIR)/cpscf.o
@@ -497,7 +510,7 @@ $(BUILDDIR)/SCF.o      : $(BUILDDIR)/mod_output_format.o $(BUILDDIR)/mod_data.o 
 $(BUILDDIR)/scf_soscf.o : $(BUILDDIR)/mod_data.o $(BUILDDIR)/mod_integrals.o $(BUILDDIR)/mod_exchange.o $(BUILDDIR)/mod_xc.o $(BUILDDIR)/mod_vv10.o $(BUILDDIR)/xc_hess.o $(BUILDDIR)/cosmo.o
 $(BUILDDIR)/scf_fock.o : $(BUILDDIR)/mod_data.o $(BUILDDIR)/mod_integrals.o $(BUILDDIR)/mod_exchange.o $(BUILDDIR)/mod_density_fitting.o $(BUILDDIR)/mod_profile.o $(BUILDDIR)/cosmo.o $(BUILDDIR)/mod_vv10.o
 $(BUILDDIR)/solveKS.o  : $(BUILDDIR)/mod_data.o $(BUILDDIR)/mod_gemm_big.o
-$(BUILDDIR)/scf_diis.o : $(BUILDDIR)/mod_gemm_big.o
+$(BUILDDIR)/scf_diis.o : $(BUILDDIR)/mod_gemm_big.o $(BUILDDIR)/mod_exchange.o
 $(BUILDDIR)/grid_gen.o : $(BUILDDIR)/mod_data.o
 $(BUILDDIR)/grid_dynamic.o : $(BUILDDIR)/mod_data.o $(BUILDDIR)/mod_profile.o
 $(BUILDDIR)/gto_eval.o : $(BUILDDIR)/mod_data.o $(BUILDDIR)/mod_meminfo.o $(BUILDDIR)/mod_integrals.o
@@ -507,7 +520,7 @@ $(BUILDDIR)/DFT_shellpair.o: $(BUILDDIR)/mod_data.o $(BUILDDIR)/mod_xc.o
 $(BUILDDIR)/xc_hess.o  : $(BUILDDIR)/mod_data.o $(BUILDDIR)/mod_xc.o $(BUILDDIR)/mod_integrals.o $(BUILDDIR)/mod_localization.o $(BUILDDIR)/mod_fixq.o
 $(BUILDDIR)/mod_xc.o  : $(BUILDDIR)/mod_vv10.o $(LIBXCDIR)/build/libxcf03.a
 $(BUILDDIR)/force.o    : $(BUILDDIR)/mod_data.o $(BUILDDIR)/mod_integrals.o $(BUILDDIR)/mod_exchange.o $(BUILDDIR)/mod_profile.o $(BUILDDIR)/mod_vv10.o $(BUILDDIR)/mod_xc.o $(BUILDDIR)/cosmo.o
-$(BUILDDIR)/engine.o   : $(BUILDDIR)/mod_engine_options.o $(BUILDDIR)/mod_tddft.o $(BUILDDIR)/mod_engine_report.o $(BUILDDIR)/mod_output_format.o $(BUILDDIR)/mod_data.o $(BUILDDIR)/mod_integrals.o $(BUILDDIR)/mod_xc.o $(BUILDDIR)/mod_exchange.o $(BUILDDIR)/mod_profile.o $(BUILDDIR)/mod_meminfo.o $(BUILDDIR)/mod_mem_predict.o $(BUILDDIR)/mod_checkpoint.o $(BUILDDIR)/mod_molden.o $(BUILDDIR)/mod_cube.o $(BUILDDIR)/mod_vv10.o $(BUILDDIR)/cosmo.o $(BUILDDIR)/cpscf.o $(BUILDDIR)/mod_dispersion.o $(BUILDDIR)/mod_dispersion_d3.o $(BUILDDIR)/mod_dispersion_d4.o $(BUILDDIR)/mod_gcp.o $(BUILDDIR)/mod_smd_cds.o $(BUILDDIR)/mod_basis_files.o $(BUILDDIR)/xc_hess.o
+$(BUILDDIR)/engine.o   : $(BUILDDIR)/mod_vv10_hess.o $(BUILDDIR)/mod_xc_hess_gresp.o $(BUILDDIR)/mod_engine_options.o $(BUILDDIR)/mod_tddft.o $(BUILDDIR)/mod_engine_report.o $(BUILDDIR)/mod_output_format.o $(BUILDDIR)/mod_data.o $(BUILDDIR)/mod_integrals.o $(BUILDDIR)/mod_xc.o $(BUILDDIR)/mod_exchange.o $(BUILDDIR)/mod_profile.o $(BUILDDIR)/mod_meminfo.o $(BUILDDIR)/mod_mem_predict.o $(BUILDDIR)/mod_checkpoint.o $(BUILDDIR)/mod_molden.o $(BUILDDIR)/mod_cube.o $(BUILDDIR)/mod_vv10.o $(BUILDDIR)/cosmo.o $(BUILDDIR)/cpscf.o $(BUILDDIR)/mod_dispersion.o $(BUILDDIR)/mod_dispersion_d3.o $(BUILDDIR)/mod_dispersion_d4.o $(BUILDDIR)/mod_gcp.o $(BUILDDIR)/mod_smd_cds.o $(BUILDDIR)/mod_basis_files.o $(BUILDDIR)/xc_hess.o
 
 # engine.f90 now contains only the library entry points (EngineUp,
 # reset_engine_state) - no "program" statement - so the library objects
@@ -593,7 +606,7 @@ $(BUILDDIR)/mod_opt_scan.o: mod_opt_scan.f90 $(BUILDDIR)/mod_geomopt.o $(BUILDDI
 	$(FORT90) $(tagCOMP) $< -o $@
 
 # Literature of the methods used (output block + BibLaTeX file)
-$(BUILDDIR)/mod_citations.o: mod_citations.f90 $(BUILDDIR)/mod_engine_input_types.o $(BUILDDIR)/mod_xc.o | $(BUILDDIR)
+$(BUILDDIR)/mod_citations.o: mod_citations.f90 $(BUILDDIR)/mod_engine_input_types.o $(BUILDDIR)/mod_xc.o $(BUILDDIR)/mod_version.o | $(BUILDDIR)
 	$(FORT90) $(tagCOMP) $< -o $@
 
 # Intrinsic reaction coordinate (src/harness/irc), parallel to the optimizer:

@@ -153,13 +153,10 @@ integer, parameter :: XCGRID_ELEM_OVERRIDE_R2SCAN_LO_Z(4) = (/6, 7, 8, 9/)
 real(8), parameter :: XCGRID_ELEM_OVERRIDE_R2SCAN_LO_SCALE(4) = &
    (/1.15d0, 0.85d0, 0.95d0, 1.05d0/)
 
-! R2SCAN / REGULAR - VALIDATED 2026-09-13. C=1.45, N=1.4, O=1.35, F=1.45.
-! N is highest (acetonitrile binds the 3e-6 target); see the ROWSCALE
-! comment for the accuracy/point summary.
 integer, parameter :: XCGRID_ELEM_OVERRIDE_R2SCAN_REGULAR_N = 4
 integer, parameter :: XCGRID_ELEM_OVERRIDE_R2SCAN_REGULAR_Z(4) = (/6, 7, 8, 9/)
 real(8), parameter :: XCGRID_ELEM_OVERRIDE_R2SCAN_REGULAR_SCALE(4) = &
-   (/1.45d0, 1.4d0, 1.35d0, 1.45d0/)
+   (/2.45d0, 1.65d0, 1.75d0, 1.6d0/)
 
 integer, parameter :: XCGRID_ELEM_OVERRIDE_R2SCAN_HIGH_N = 4
 integer, parameter :: XCGRID_ELEM_OVERRIDE_R2SCAN_HIGH_Z(4) = (/6, 7, 8, 9/)
@@ -231,8 +228,8 @@ real(8), parameter :: XCGRID_ELEM_OVERRIDE_WB97MV_HIGH_SCALE(4) = &
 ! zones 1..5: near-core, 2, pre-peak flank, peak, post-peak flank).
 ! ============================================================
 
-integer, parameter :: XCGRID_ZONE434_SMOOTHDFT_REGULAR(5) = (/14, 38, 110, 350, 146/)
-integer, parameter :: XCGRID_ZONE302_SMOOTHDFT_REGULAR(5) = (/14, 38, 110, 170, 146/)
+integer, parameter :: XCGRID_ZONE434_SMOOTHDFT_REGULAR(5) = (/14, 38, 110, 590, 146/)
+integer, parameter :: XCGRID_ZONE302_SMOOTHDFT_REGULAR(5) = (/14, 38, 110, 302, 146/)
 
 ! SMOOTHDFT / LO - VALIDATED. zone434 = (14,26,86,230,86), H/He peak
 ! (zone302(4)) = 110. The heavy-atom peak drops 350->230 and both flanks

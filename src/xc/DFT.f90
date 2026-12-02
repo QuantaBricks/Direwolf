@@ -80,6 +80,12 @@ INCLUDE 'parameter.h'
        if (.not. allocated(xc_dbg_pt)) allocate(xc_dbg_pt(5,ngrids))
        xc_dbg_pt = 0.0d0
     endif
+    if (allocated(xc_e_pt)) then
+       if (size(xc_e_pt) /= ngrids) deallocate(xc_e_pt)
+    endif
+    if (.not. allocated(xc_e_pt)) allocate(xc_e_pt(ngrids))
+    xc_e_pt = 0.0d0
+    xc_e_pt_valid = .false.
     mgga_active = xc_uses_tau()
     vv10_active = xc_uses_vv10()
 
@@ -326,6 +332,9 @@ INCLUDE 'parameter.h'
        do ip = 1,nb
           Exc_local = Exc_local + Et_b(ip)*WeightBatch(ip)
        enddo
+       do ip = 1,nb
+          xc_e_pt(batch_start+ip-1) = Et_b(ip)
+       enddo
        if (xc_dbg_on .and. Multi .eq. 1) then
           do ip = 1,nb
              igrid = batch_start+ip-1
@@ -441,6 +450,7 @@ INCLUDE 'parameter.h'
     end block
     deallocate(Fxc_a_local,Fxc_b_local)
     !$omp end parallel
+    xc_e_pt_valid = .true.
 
     !$omp parallel do private(mj) schedule(static)
     do mj = 1,nconts

@@ -8,6 +8,7 @@ subroutine diis_extrapolate(nconts, multi, iter, Fa, Fb, Pa, Pb, S, X, &
                              DIIS_MAX, diis_n, diis_Fa, diis_Fb, diis_Pa, diis_Pb, &
                              diis_ea, diis_eb, diis_debug, diis_active)
 use omp_lib, only: omp_get_max_threads
+use mod_exchange, only: HF_exchange_frac
 implicit none
 interface
    subroutine openblas_set_num_threads(num_threads) bind(c, name="openblas_set_num_threads")
@@ -126,6 +127,7 @@ if (diis_n .ge. 2) then
    deallocate(Bmat)
 
    eps_eff = 1.0d0
+   if (multi .ne. 1 .and. HF_exchange_frac .gt. 0.0d0) eps_eff = 1.0d-2
    call get_environment_variable("ENGINE_DIIS_EPS", epse)
    if (len_trim(epse) .gt. 0) read(epse,*) eps_eff
    if (diis_error .lt. DIIS_THRESHOLD) then

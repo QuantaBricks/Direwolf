@@ -169,7 +169,7 @@ if (spec%opt_conv_level >= 1) then
 else if (spec%opt_conv_level < 0) then
    t_gmax = 2.0d-3 ; t_grms = 5.0d-4 ; t_smax = 1.0d-2 ; t_srms = 7.0d-3 ; t_de = 3.0d-5
 else
-   t_gmax = 4.5d-4 ; t_grms = 3.0d-4 ; t_smax = 1.8d-3 ; t_srms = 1.2d-3 ; t_de = 1.0d-6
+   t_gmax = 4.5d-4 ; t_grms = 3.0d-4 ; t_smax = 1.8d-3 ; t_srms = 1.2d-3 ; t_de = 1.0d-5
 endif
 if (spec%opt_gmax > 0.0d0) t_gmax = spec%opt_gmax
 if (spec%opt_grms > 0.0d0) t_grms = spec%opt_grms

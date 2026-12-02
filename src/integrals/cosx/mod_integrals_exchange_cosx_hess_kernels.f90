@@ -15,6 +15,7 @@ integer :: u, ios
 if (.not. verbose) return
 call get_process_memory_bytes(rss, hwm)
 print '(A,A,2F8.3)', " COSX HESS mem (GB) now / peak since last: ", tag, dble(rss)/1.0d9, dble(hwm)/1.0d9
+flush(6)
 open(newunit=u, file="/proc/self/clear_refs", status="old", action="write", iostat=ios)
 if (ios .eq. 0) then
    write(u,'(A)',iostat=ios) "5"
@@ -160,7 +161,7 @@ do g = 1,nb
       call dgemm('N','N',n,nop,np_,1.0d0,xg,n,rg,nb,0.0d0,Zp(1,1,ee),n)
    enddo
    call omp_set_lock(zlock(pp))
-   Ztq(:,:,3*(pp-1)+1:3*pp,is) = Ztq(:,:,3*(pp-1)+1:3*pp,is) + to_q(Zp)
+   Ztq(:,:,3*(pp-1)+1:3*pp,is) = Ztq(:,:,3*(pp-1)+1:3*pp,is) + to_q8(Zp)
    call omp_unset_lock(zlock(pp))
 enddo
 deallocate(Zp, xg, rg)
@@ -253,7 +254,7 @@ do yk = 0,nyk-1
       do o = 1,nop
          c2 = o + nop*(y-y0-1)
          do i2 = 1,nsig
-            XKsum(ks(i2),o,y,is) = XKsum(ks(i2),o,y,is) + to_q(tmp(i2,c2))
+            XKsum(ks(i2),o,y,is) = XKsum(ks(i2),o,y,is) + to_q8(tmp(i2,c2))
          enddo
       enddo
    enddo
@@ -269,7 +270,7 @@ do ee = 1,3
       yq = ee+3*(Y1-1)
       call omp_set_lock(xklk((yq-1)/8+1))
       XKsum(at_off(Y1)+1:at_off(Y1)+at_n(Y1),:,yq,is) = &
-         XKsum(at_off(Y1)+1:at_off(Y1)+at_n(Y1),:,yq,is) - to_q(XWe(at_off(Y1)+1:at_off(Y1)+at_n(Y1),:))
+         XKsum(at_off(Y1)+1:at_off(Y1)+at_n(Y1),:,yq,is) - to_q8(XWe(at_off(Y1)+1:at_off(Y1)+at_n(Y1),:))
       call omp_unset_lock(xklk((yq-1)/8+1))
    enddo
    do il = 1,np_
@@ -285,7 +286,7 @@ do ee = 1,3
       call dgemm('N','N',n,nop,npp,1.0d0,x1p,n,wGCp,nb,0.0d0,XWe,n)
       yq = ee+3*(pa-1)
       call omp_set_lock(xklk((yq-1)/8+1))
-      XKsum(:,:,yq,is) = XKsum(:,:,yq,is) + to_q(XWe)
+      XKsum(:,:,yq,is) = XKsum(:,:,yq,is) + to_q8(XWe)
       call omp_unset_lock(xklk((yq-1)/8+1))
    enddo
 enddo

@@ -307,6 +307,7 @@ if (spec%tddft_nroots > 0) then
       spec%calc_force = .false.
 endif
 opts%freq = spec%freq
+if (spec%chk_write) opts%chk_out = trim(spec%chk_file)
 if (spec%freq) then
    spec%scf_conv_level = max(spec%scf_conv_level, 1)
    if (out_unit == 11) then

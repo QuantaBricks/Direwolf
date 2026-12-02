@@ -454,6 +454,39 @@ deallocate(Cg, Tm)
 deallocate(Jc2)
 end subroutine integrals_build_coulomb_df_batch_c
 
+module subroutine integrals_build_coulomb_df_batch_c2(nConts, nb, La, noa, Ca, JCa, Lb, nob, Cb, JCb)
+implicit none
+integer,intent(in) :: nConts, nb, noa, nob
+real(8),intent(in) :: La(nConts,noa,nb), Ca(nConts,noa), Lb(nConts,nob,nb), Cb(nConts,nob)
+real(8),intent(out) :: JCa(nConts,noa,nb), JCb(nConts,nob,nb)
+real(8),allocatable :: Lc(:,:,:), Cc(:,:), JC(:,:,:)
+integer :: b
+logical :: two
+call ensure_df_built()
+two = df_direct_mode .and. .not. dfK_built
+if (two) then
+   block
+      character(len=8) :: e
+      call get_environment_variable("ENGINE_DFJ_BATCHC_DENSE", e)
+      if (trim(e) .eq. "1") two = .false.
+   end block
+endif
+if (two) then
+   call df_build_coulomb_direct_batch_c2(nConts, nb, La, noa, Ca, JCa, Lb, nob, Cb, JCb)
+   return
+endif
+allocate(Lc(nConts,noa+nob,nb), Cc(nConts,noa+nob), JC(nConts,noa+nob,nb))
+Cc(:,1:noa) = Ca ; Cc(:,noa+1:noa+nob) = Cb
+do b = 1,nb
+   Lc(:,1:noa,b) = La(:,:,b) ; Lc(:,noa+1:noa+nob,b) = Lb(:,:,b)
+enddo
+call integrals_build_coulomb_df_batch_c(nConts, nb, Lc, noa+nob, Cc, JC)
+do b = 1,nb
+   JCa(:,:,b) = JC(:,1:noa,b) ; JCb(:,:,b) = JC(:,noa+1:noa+nob,b)
+enddo
+deallocate(Lc, Cc, JC)
+end subroutine integrals_build_coulomb_df_batch_c2
+
 module subroutine df_build_coulomb_direct_batch(nConts_in, nb, Ptot, J)
 use MOL_info
 use mod_profile, only: prof_start, prof_stop
@@ -676,17 +709,28 @@ deallocate(Bm, Tm, Cm, cbound, dmax_shell, cnt, iptr, ilist, aosh)
 end subroutine df_build_coulomb_direct_batch
 
 module subroutine df_build_coulomb_direct_batch_c(nConts_in, nb, Lf, nop, Co, JC)
-use MOL_info
-use mod_profile, only: prof_start, prof_stop
-use mod_fixq, only: to_q, from_q
-use omp_lib, only: omp_lock_kind, omp_init_lock, omp_set_lock, omp_unset_lock, omp_destroy_lock, &
-                   omp_get_num_threads, omp_get_thread_num, omp_get_wtime
 implicit none
 integer,intent(in) :: nConts_in, nb, nop
 real(8),intent(in) :: Lf(nConts_in,nop,nb), Co(nConts_in,nop)
 real(8),intent(out) :: JC(nConts_in,nop,nb)
+real(8) :: L0(nConts_in,0,nb), C0(nConts_in,0), J0(nConts_in,0,nb)
+call df_build_coulomb_direct_batch_c2(nConts_in, nb, Lf, nop, Co, JC, L0, 0, C0, J0)
+end subroutine df_build_coulomb_direct_batch_c
+
+module subroutine df_build_coulomb_direct_batch_c2(nConts_in, nb, Lf, nop1, Co, JC, Lf2, nop2, Co2, JC2)
+use MOL_info
+use mod_meminfo, only: mem_window
+use mod_profile, only: prof_start, prof_stop
+use mod_fixq, only: to_q8, from_q8
+use omp_lib, only: omp_lock_kind, omp_init_lock, omp_set_lock, omp_unset_lock, omp_destroy_lock, &
+                   omp_get_num_threads, omp_get_thread_num, omp_get_wtime
+implicit none
+integer,intent(in) :: nConts_in, nb, nop1, nop2
+real(8),intent(in) :: Lf(nConts_in,nop1,nb), Co(nConts_in,nop1), Lf2(nConts_in,nop2,nb), Co2(nConts_in,nop2)
+real(8),intent(out) :: JC(nConts_in,nop1,nb), JC2(nConts_in,nop2,nb)
+integer :: nop
 real(8),allocatable :: LB(:,:,:), CoT(:,:), Lnrm(:), Cnrm(:), smax(:,:)
-integer(16),allocatable :: JB(:,:,:)
+integer(8),allocatable :: JB(:,:,:)
 real(8),allocatable :: Bm(:,:), Tm(:,:), Cm(:,:), Bloc(:,:), buf(:), Dt(:,:), Tb(:,:), bnP(:,:)
 real(8),allocatable :: Cg(:,:), Jt(:,:), Wi(:,:,:), Wj(:,:,:), cbound(:)
 integer,allocatable :: iptr(:), ilist(:), cnt(:), poff(:), pdk(:)
@@ -705,6 +749,7 @@ real(8),allocatable :: Gm(:,:), Gloc(:,:), Hm(:,:), Dn(:,:), cNa(:)
 real(8) :: cut0
 
 tq = 0.0d0 ; tq0 = omp_get_wtime()
+nop = nop1 + nop2
 maxdi = maxval(df_shell_ncgto(0:nBases-1))
 maxdk = maxval(df_shell_ncgto(nBases:nBases+nBasesAux-1))
 maxdiag = maxval(aux_shell_bound)
@@ -726,11 +771,13 @@ nbc = nb ; ldc = maxdi*maxdi
 allocate(LB(nop,nb,nConts_in), CoT(nop,nConts_in), JB(nop,nb,nConts_in))
 !$omp parallel do private(m,b)
 do m = 1,nConts_in
-   CoT(:,m) = Co(m,:)
+   CoT(1:nop1,m) = Co(m,:)
+   if (nop2 .gt. 0) CoT(nop1+1:nop,m) = Co2(m,:)
    do b = 1,nb
-      LB(:,b,m) = Lf(m,:,b)
+      LB(1:nop1,b,m) = Lf(m,:,b)
+      if (nop2 .gt. 0) LB(nop1+1:nop,b,m) = Lf2(m,:,b)
    enddo
-   JB(:,:,m) = 0_16
+   JB(:,:,m) = 0_8
 enddo
 !$omp end parallel do
 allocate(Lnrm(nConts_in), Cnrm(nConts_in), smax(0:nBases-1,0:nBases-1))
@@ -1012,7 +1059,7 @@ do ish = 0,nBases-1
             tqb = omp_get_wtime()
             call omp_set_lock(slk(jsh))
             do q = 1,dj
-               JB(:,:,offj+q) = JB(:,:,offj+q) + to_q(Wj(:,:,q))
+               JB(:,:,offj+q) = JB(:,:,offj+q) + to_q8(Wj(:,:,q))
             enddo
             call omp_unset_lock(slk(jsh))
             !$omp atomic
@@ -1023,7 +1070,7 @@ do ish = 0,nBases-1
    enddo
    call omp_set_lock(slk(ish))
    do p = 1,di
-      JB(:,:,offi+p) = JB(:,:,offi+p) + to_q(Wi(:,:,p))
+      JB(:,:,offi+p) = JB(:,:,offi+p) + to_q8(Wi(:,:,p))
    enddo
    call omp_unset_lock(slk(ish))
 enddo
@@ -1036,12 +1083,14 @@ enddo
 !$omp parallel do private(m,b)
 do m = 1,nConts_in
    do b = 1,nb
-      JC(m,:,b) = from_q(JB(:,b,m))
+      JC(m,:,b) = from_q8(JB(1:nop1,b,m))
+      if (nop2 .gt. 0) JC2(m,:,b) = from_q8(JB(nop1+1:nop,b,m))
    enddo
 enddo
 !$omp end parallel do
 call prof_stop("df_direct_jpass")
 tq(4) = omp_get_wtime()-tq0
+call mem_window('DFJC direct batch', engine_verbose)
 if (engine_verbose .ge. 2) print '(A,I0,A,4F8.3,A,2F9.2)', " DFJC direct nb=", nb, "  setup/b-pass/solve/j-pass ", tq(1:4), &
    "  thread-s Dt / int+dgemm ", tq(5), tq(6)
 if (engine_verbose .ge. 2) print '(A,4F9.2)', "   j-pass thread-s int / dgemm / W loops / lock+add ", tq(7:10)
@@ -1065,7 +1114,7 @@ do a = 1,n-1
    w(c+1) = tw ; idx(c+1) = ti
 enddo
 end subroutine sort_desc
-end subroutine df_build_coulomb_direct_batch_c
+end subroutine df_build_coulomb_direct_batch_c2
 
 module subroutine df_build_coulomb_direct(nConts_in, Ptot, J, incremental_call)
 use MOL_info

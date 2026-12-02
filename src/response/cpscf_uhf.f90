@@ -120,7 +120,7 @@ if (allocated(cpscf_lr_dKa)) then
       deallocate(dK2a, dK2b)
    end block
 endif
-if (allocated(cpscf_dfj_jx)) then
+if (allocated(cpscf_dfj_jx) .and. .not. cpscf_dfj_proj) then
    dF_a = dF_a + cpscf_dfj_jx(:,:,ic,iatom)
    dF_b = dF_b + cpscf_dfj_jx(:,:,ic,iatom)
 endif
@@ -396,7 +396,7 @@ end subroutine cpscf_solve_vo_direct_spin
 module subroutine cpscf_vind_spin_c(nConts, nb, HF_exchange_frac, noa, nob, Ca, Cb, La, Lb, VCa, VCb)
 use mod_exchange, only: RS_beta
 use mod_integrals, only: integrals_build_exchange_lr_batch, &
-   integrals_build_coulomb_df_batch_c, integrals_build_exchange_cosx_batch_c, &
+   integrals_build_coulomb_df_batch_c2, integrals_build_exchange_cosx_batch_c, &
                          integrals_build_jk_batch_uhf, integrals_build_coulomb_batch, integrals_build_exchange_batch, &
                          integrals_build_coulomb_df_batch
 use mod_exchange, only: cosx_enabled
@@ -417,16 +417,7 @@ rij = cpscf_dfj_response()
 kcosx = cosx_enabled .and. HF_exchange_frac /= 0.0d0
 if (rij .and. (kcosx .or. HF_exchange_frac == 0.0d0)) then
 tv0 = omp_get_wtime()
-allocate(Lc(nConts,noa+nob,nb), Cc(nConts,noa+nob), JC(nConts,noa+nob,nb))
-Cc(:,1:noa) = Ca ; Cc(:,noa+1:noa+nob) = Cb
-do b = 1,nb
-   Lc(:,1:noa,b) = La(:,:,b) ; Lc(:,noa+1:noa+nob,b) = Lb(:,:,b)
-enddo
-call integrals_build_coulomb_df_batch_c(nConts, nb, Lc, noa+nob, Cc, JC)
-do b = 1,nb
-   VCa(:,:,b) = JC(:,1:noa,b) ; VCb(:,:,b) = JC(:,noa+1:noa+nob,b)
-enddo
-deallocate(Lc, Cc, JC)
+call integrals_build_coulomb_df_batch_c2(nConts, nb, La, noa, Ca, VCa, Lb, nob, Cb, VCb)
 cphf_t_vj = cphf_t_vj + (omp_get_wtime() - tv0)
 if (HF_exchange_frac /= 0.0d0) then
    tv0 = omp_get_wtime()
@@ -665,22 +656,23 @@ end subroutine cpscf_solve_vo_pcg_spin
 
 subroutine cpscf_solve_vo_bcg_spin(nConts, noa, nva, nob, nvb, npert, Ca, ea, Cb, eb, &
                                    HF_exchange_frac, RHSa, RHSb, Ua, Ub, niter_total, conv_thr)
+use mod_meminfo, only: release_free_memory
 implicit none
 integer,intent(in) :: nConts, noa, nva, nob, nvb, npert
 real(8),intent(in) :: Ca(nConts,nConts), ea(nConts), Cb(nConts,nConts), eb(nConts)
 real(8),intent(in) :: HF_exchange_frac, conv_thr
-real(8),intent(in) :: RHSa(nva,noa,npert), RHSb(nvb,nob,npert)
+real(8),allocatable,intent(inout) :: RHSa(:,:,:), RHSb(:,:,:)
 real(8),intent(out) :: Ua(nva,noa,npert), Ub(nvb,nob,npert)
 integer,intent(out) :: niter_total
-integer :: na, nt, it, k, p, i, a, nk, info, lwork, q
-real(8),allocatable :: dm(:), X(:,:), R(:,:), Z(:,:), P_(:,:), Q_(:,:), G(:,:), ev(:), work(:), T(:,:), W(:,:)
+integer :: na, nt, it, k, p, i, a, nk, info, lwork, q, nbr
+real(8),allocatable :: dm(:), R(:,:), Z(:,:), P_(:,:), Q_(:,:), G(:,:), ev(:), work(:), T(:,:), W3(:,:)
 logical,allocatable :: conv(:)
 logical :: verb
-character(len=8) :: e
+real(8) :: zmx
 external :: dgemm, dsyev
 verb = (engine_verbose .ge. 2)
-na = nva*noa ; nt = na + nvb*nob
-allocate(dm(nt), X(nt,npert), R(nt,npert), Z(nt,npert), P_(nt,npert), Q_(nt,npert), conv(npert))
+na = nva*noa ; nt = na + nvb*nob ; nbr = max(1, nt-na)
+allocate(dm(nt), R(nt,npert), Z(nt,npert), Q_(nt,npert), conv(npert))
 do i = 1,noa
    do a = 1,nva
       dm(a + (i-1)*nva) = ea(noa+a) - ea(i)
@@ -693,31 +685,34 @@ do i = 1,nob
 enddo
 do p = 1,npert
    R(1:na,p) = -reshape(RHSa(:,:,p),(/na/)) ; R(na+1:nt,p) = -reshape(RHSb(:,:,p),(/nt-na/))
-   X(:,p) = R(:,p)/dm
+   Z(:,p) = R(:,p)/dm
+   Ua(:,:,p) = reshape(Z(1:na,p),(/nva,noa/)) ; Ub(:,:,p) = reshape(Z(na+1:nt,p),(/nvb,nob/))
 enddo
-call applyA(npert, X, Q_)
+if (cphf_rhs_scratch) deallocate(RHSa, RHSb)
+call applyA(npert, Z, Q_)
 niter_total = npert
 R = R - Q_
+allocate(P_(nt,npert))
 nk = npert
 do it = 1,200
+   zmx = 0.0d0
    do p = 1,npert
       Z(:,p) = R(:,p)/dm
+      zmx = max(zmx, maxval(abs(Z(:,p))))
       conv(p) = maxval(abs(Z(:,p))) < conv_thr
       if (conv(p)) Z(:,p) = 0.0d0
    enddo
-   if (verb) print '(A,I4,A,I5,A,ES10.3)', '  UHF BCG it', it, '  unconverged', count(.not. conv), &
-      '  max|z|', maxval(abs(R/spread(dm,2,npert)))
+   if (verb) print '(A,I4,A,I5,A,ES10.3)', '  UHF BCG it', it, '  unconverged', count(.not. conv), '  max|z|', zmx
    if (all(conv)) exit
    if (it .eq. 1) then
       P_(:,1:npert) = Z ; nk = npert
    else
       allocate(T(nk,npert))
       call dgemm('T','N',nk,npert,nt,1.0d0,Q_,nt,Z,nt,0.0d0,T,nk)
-      allocate(W(nt,npert))
-      W = Z
-      call dgemm('N','N',nt,npert,nk,-1.0d0,P_,nt,T,nk,1.0d0,W,nt)
-      P_(:,1:npert) = W ; nk = npert
-      deallocate(T, W)
+      call dgemm('N','N',nt,npert,nk,-1.0d0,P_,nt,T,nk,1.0d0,Z,nt)
+      call move_alloc(Z, W3) ; call move_alloc(P_, Z) ; call move_alloc(W3, P_)
+      nk = npert
+      deallocate(T)
    endif
    q = 0
    do p = 1,npert
@@ -727,7 +722,9 @@ do it = 1,200
       endif
    enddo
    nk = q
+   deallocate(Z)
    call applyA(nk, P_, Q_)
+   allocate(Z(nt,npert))
    niter_total = niter_total + nk
    allocate(G(nk,nk), ev(nk), work(1))
    call dgemm('T','N',nk,nk,nt,1.0d0,P_,nt,Q_,nt,0.0d0,G,nk)
@@ -742,23 +739,21 @@ do it = 1,200
          G(:,q) = G(:,k)/sqrt(ev(k))
       endif
    enddo
-   allocate(W(nt,q))
-   call dgemm('N','N',nt,q,nk,1.0d0,P_,nt,G,nk,0.0d0,W,nt)
-   P_(:,1:q) = W
-   call dgemm('N','N',nt,q,nk,1.0d0,Q_,nt,G,nk,0.0d0,W,nt)
-   Q_(:,1:q) = W
-   deallocate(W, G, ev, work)
+   call dgemm('N','N',nt,q,nk,1.0d0,P_,nt,G,nk,0.0d0,Z,nt)
+   call move_alloc(P_, W3) ; call move_alloc(Z, P_) ; call move_alloc(W3, Z)
+   call dgemm('N','N',nt,q,nk,1.0d0,Q_,nt,G,nk,0.0d0,Z,nt)
+   call move_alloc(Q_, W3) ; call move_alloc(Z, Q_) ; call move_alloc(W3, Z)
+   deallocate(G, ev, work)
    nk = q
    allocate(T(nk,npert))
    call dgemm('T','N',nk,npert,nt,1.0d0,P_,nt,R,nt,0.0d0,T,nk)
-   call dgemm('N','N',nt,npert,nk,1.0d0,P_,nt,T,nk,1.0d0,X,nt)
+   call dgemm('N','N',na,npert,nk,1.0d0,P_,nt,T,nk,1.0d0,Ua,max(1,na))
+   if (nt .gt. na) call dgemm('N','N',nt-na,npert,nk,1.0d0,P_(na+1,1),nt,T,nk,1.0d0,Ub,nbr)
    call dgemm('N','N',nt,npert,nk,-1.0d0,Q_,nt,T,nk,1.0d0,R,nt)
    deallocate(T)
 enddo
-do p = 1,npert
-   Ua(:,:,p) = reshape(X(1:na,p),(/nva,noa/)) ; Ub(:,:,p) = reshape(X(na+1:nt,p),(/nvb,nob/))
-enddo
-deallocate(dm, X, R, Z, P_, Q_, conv)
+deallocate(dm, R, P_, Q_, conv)
+if (allocated(Z)) deallocate(Z)
 
 contains
 
@@ -784,6 +779,7 @@ do c = 1,n
 enddo
 !$omp end parallel do
 deallocate(La, Lb, VCa, VCb)
+call release_free_memory()
 end subroutine applyA
 end subroutine cpscf_solve_vo_bcg_spin
 
@@ -795,7 +791,9 @@ use MOL_info, only: atoms
 use mod_integrals, only: integrals_compute_force, integrals_compute_force_1e, integrals_compute_force_exchange_lr
 use mod_integrals, only: direct_mode
 use mod_profile, only: prof_start, prof_stop, prof_add, prof_add_cpu
-use mod_xc_hess, only: xc_vxc_deriv_occ_u
+use mod_xc_hess, only: xc_vxc_deriv_occ_u, xc_vv10_resp
+use mod_vv10_hess, only: vv10h_wanted, vv10h_setup, vv10h_direct, vv10h_clear, vv10h_d2E
+use mod_xc_hess_gresp, only: xc_gresp_fock
 use mod_exchange, only: cosx_enabled, RS_omega
 implicit none
 integer,intent(in) :: nConts, natoms, nocc_a, nocc_b
@@ -886,6 +884,25 @@ if (HF_exchange_frac < 1.0d0) then
    call xc_vxc_deriv_occ_u(nConts, natoms, nocc_a, nocc_b, Pa, Pb, C_a(:,1:nocc_a), C_b(:,1:nocc_b), &
                            cpscf_xc_vxca, cpscf_xc_vxcb)
    call prof_stop("fd_xc_vxc_deriv")
+   block
+      real(8),allocatable :: Pgr(:,:,:)
+      allocate(Pgr(nConts,nConts,2))
+      Pgr(:,:,1) = Pa ; Pgr(:,:,2) = Pb
+      call prof_start("fd_xc_grid_response")
+      call xc_gresp_fock(nConts, 2, Pgr, nocc_a, C_a(:,1:nocc_a), cpscf_xc_vxca, nocc_b, C_b(:,1:nocc_b), cpscf_xc_vxcb)
+      call prof_stop("fd_xc_grid_response")
+      deallocate(Pgr)
+   end block
+   if (vv10h_wanted()) then
+      call prof_start("hess_vv10_direct")
+      call vv10h_setup(nConts, Pa+Pb, .false.)
+      if (allocated(vv10h_d2E)) deallocate(vv10h_d2E)
+      allocate(vv10h_d2E(3,natoms,3,natoms))
+      call vv10h_direct(nConts, Pa+Pb, nocc_a, C_a(:,1:nocc_a), vv10h_d2E, cpscf_xc_vxca, &
+                        nocc_b, C_b(:,1:nocc_b), cpscf_xc_vxcb)
+      call prof_stop("hess_vv10_direct")
+      xc_vv10_resp = .true.
+   endif
    cphf_t_fockderiv = cphf_t_fockderiv + (omp_get_wtime() - tstage)
    call cpu_time(ctmp_c); cphf_c_fockderiv = cphf_c_fockderiv + (ctmp_c - tstage_c)
 endif
@@ -944,6 +961,10 @@ do iat = 1,natoms
       if (cpscf_xc_uks) then
          h1_MO_a(:,1:nocc_a) = h1_MO_a(:,1:nocc_a) + matmul(transpose(C_a), cpscf_xc_vxca(:,:,ic,iat))
          h1_MO_b(:,1:nocc_b) = h1_MO_b(:,1:nocc_b) + matmul(transpose(C_b), cpscf_xc_vxcb(:,:,ic,iat))
+      endif
+      if (cpscf_dfj_proj) then
+         h1_MO_a(:,1:nocc_a) = h1_MO_a(:,1:nocc_a) + matmul(transpose(C_a), cpscf_dfj_jx(:,1:nocc_a,ic,iat))
+         if (nocc_b .gt. 0) h1_MO_b(:,1:nocc_b) = h1_MO_b(:,1:nocc_b) + matmul(transpose(C_b), cpscf_dfj_jxb(:,1:nocc_b,ic,iat))
       endif
       if (cpscf_cosx_kx_proj) then
          h1_MO_a(:,1:nocc_a) = h1_MO_a(:,1:nocc_a) &
@@ -1038,6 +1059,7 @@ call cpu_time(ctmp_c); cphf_c_pass1 = ctmp_c - tstage_c
 call prof_add("hess_cphf_rhs", cphf_t_pass1)
 
 call prof_add_cpu("hess_cphf_rhs", cphf_c_pass1)
+call cpscf_shrink_rhs_pieces()
 tstage = omp_get_wtime()
 
 call cpu_time(tstage_c)
@@ -1057,9 +1079,11 @@ if (fm) then
                                       HF_exchange_frac, RHSfix_a, RHSfix_b, Uvo_all_a, Uvo_all_b, &
                                       cphf_n_iter_total, conv_thr)
       else
+         cphf_rhs_scratch = .true.
          call cpscf_solve_vo_bcg_spin(nConts, nocc_a, nvir_a, nocc_b, nvir_b, npert, C_a, eLev_a, C_b, eLev_b, &
                                       HF_exchange_frac, RHSfix_a, RHSfix_b, Uvo_all_a, Uvo_all_b, &
                                       cphf_n_iter_total, conv_thr)
+         cphf_rhs_scratch = .false.
       endif
    end block
 else
@@ -1198,10 +1222,14 @@ call prof_add("hess_fock_deriv", cphf_t_fockderiv)
 call prof_add_cpu("hess_fock_deriv", cphf_c_fockderiv)
 deallocate(dS,dHcore,dJi,dKa,dKb,ao_atom)
 if (allocated(cpscf_lr_dKa)) deallocate(cpscf_lr_dKa, cpscf_lr_dKb)
-deallocate(RHSfix_a,RHSfix_b,Uvo_all_a,Uvo_all_b,s1oo_all_a,s1oo_all_b)
+if (allocated(RHSfix_a)) deallocate(RHSfix_a)
+if (allocated(RHSfix_b)) deallocate(RHSfix_b)
+deallocate(Uvo_all_a,Uvo_all_b,s1oo_all_a,s1oo_all_b)
 deallocate(dF_a,dF_b,dS_full,h1_MO_a,s1_MO_a,h1_MO_b,s1_MO_b,s1oo_a,s1oo_b,Tmpa,Tmpb)
 deallocate(Uvo_a,Uvo_b,Pvo_a,Pvo_b,v1oo_a,v1oo_b)
 deallocate(Dtr,Dtot,Vtr,Kscr)
+if (xc_vv10_resp) call vv10h_clear()
+xc_vv10_resp = .false.
 if (allocated(cpscf_xc_vxca)) deallocate(cpscf_xc_vxca, cpscf_xc_vxcb)
 if (allocated(cpscf_xc_Pa)) deallocate(cpscf_xc_Pa, cpscf_xc_Pb)
 if (cpscf_xc_uks) then

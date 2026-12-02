@@ -221,6 +221,7 @@ contains
 end subroutine cosx_incr_stash
 
 pure real(8) function cosx_kscreen_incr_value(cap, dmax) result(k)
+real(8),parameter :: COSX_INCR_REL_MIN = 1.0d-6
 real(8),intent(in) :: cap
 real(8),intent(in),optional :: dmax
 real(8) :: scale_by
@@ -228,7 +229,7 @@ scale_by = scf_prms_now
 if (cosx_incr_scale_dmax .and. present(dmax)) scale_by = dmax
 k = cap
 if (scale_by .gt. 0.0d0) &
-   k = min(cap, max(COSX_KSCREEN_INCR_FLOOR, cosx_kscreen*scale_by))
+   k = min(cap, max(COSX_KSCREEN_INCR_FLOOR, max(cosx_kscreen, COSX_INCR_REL_MIN)*scale_by))
 end function cosx_kscreen_incr_value
 
 subroutine cosx_sort_grid_morton(n, coor, w, atom_of)

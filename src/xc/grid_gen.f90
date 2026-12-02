@@ -301,6 +301,7 @@ if (len_trim(bpenv) > 0 .and. trim(bpenv) /= '0') becke_pairs = .true.
             Grids(label)%coor(1)=radr*potx(j) + atoms(iatm)%coor(1)*ans2bohr
             Grids(label)%coor(2)=radr*poty(j) + atoms(iatm)%coor(2)*ans2bohr
             Grids(label)%coor(3)=radr*potz(j) + atoms(iatm)%coor(3)*ans2bohr
+            Grids(label)%owner = iatm
             if (becke_dev) then
                Grids(label)%weight = radw*potw(j)
                pt_atom(label) = iatm
@@ -878,7 +879,7 @@ end subroutine ld_dispatch_sub
 
 end subroutine gridgen_nlc_subset
 
-subroutine vv10_nlc_weight_gradient(np, coor, atom_of, nper, rho, eps, wquad, beta_v, gv_wt, dwdr_out)
+subroutine vv10_nlc_weight_gradient(np, coor, atom_of, nper, rho, eps, wquad, beta_v, gv_wt, dwdr_out, treutler_aij)
 use MOL_info
 use GRID_info, only: cosx_becke_treutler
 implicit none
@@ -889,6 +890,8 @@ integer,intent(in) :: atom_of(np)
 real(8),intent(in) :: rho(np), eps(np), wquad(np), beta_v
 real(8),intent(out) :: gv_wt(natoms,3)
 real(8),optional,intent(out) :: dwdr_out(3,natoms,np)
+logical,optional,intent(in) :: treutler_aij
+logical :: use_tr
 
 real(8) :: Rij(natoms,natoms), aij_mat(natoms,natoms)
 real(8) :: acoor(3,natoms)
@@ -897,6 +900,8 @@ integer :: i2, jj2
 real(8),parameter :: SAFE_S_FLOOR = 1.0d-280
 real(8),allocatable :: invR(:,:), ge(:,:,:)
 
+use_tr = cosx_becke_treutler
+if (present(treutler_aij)) use_tr = treutler_aij
 do i2 = 1,natoms
    acoor(:,i2) = atoms(i2)%coor*ans2bohr
 enddo
@@ -907,7 +912,7 @@ do i2 = 1,natoms
       if (i2 .eq. jj2) cycle
       Rij(i2,jj2) = dsqrt(sum((acoor(:,i2)-acoor(:,jj2))**2))
       chi = covrad(atoms(i2)%charge)/covrad(atoms(jj2)%charge)
-      if (cosx_becke_treutler) chi = sqrt(chi)
+      if (use_tr) chi = sqrt(chi)
       uij_v = (chi-1.0d0)/(chi+1.0d0)
       aij = uij_v/(uij_v**2-1.0d0)
       if (aij >  0.5d0) aij =  0.5d0
@@ -1133,174 +1138,223 @@ integer,intent(in) :: atom_of(*)
 real(8),intent(in) :: wquad(*), fct(np,nf)
 real(8),intent(in) :: acoor(3,natoms), Rij(natoms,natoms), aij_mat(natoms,natoms)
 real(8),intent(inout) :: hess_out(natoms,3,natoms,3,nf)
-real(8),parameter :: SAFE_S_FLOOR = 1.0d-280
-real(8),allocatable,save :: rdist(:), uvec(:,:), wAB(:,:,:), mu(:,:)
-real(8),allocatable,save :: gAB(:,:), gpAB(:,:), sAB(:,:)
-real(8),allocatable,save :: Pvec(:), DlogP(:,:,:), DsumP(:,:)
-real(8),allocatable,save :: D2logPO(:,:,:,:), D2sumP(:,:,:,:), PD(:,:,:), DLc(:,:,:), gW(:,:)
-!$omp threadprivate(rdist, uvec, wAB, mu, gAB, gpAB, sAB, Pvec, DlogP, DsumP, D2logPO, D2sumP, PD, DLc, gW)
-real(8) :: ds(3,3), dm(3,3), d2s(3,3,3,3), prA(3,3), prB(3,3), prR(3,3), vDel(3,3), vR(3,3), rinv
-real(8) :: caA(3), caB(3), cABv(3)
-integer :: idx(3)
-real(8) :: rA, rB, muAB, x1, x2, x3, f3, ss, q, p1, p2, p3, x1p, x2p, x3p, dp
-real(8) :: gv, gpv, d2rA, d2rB, d2Del, d2R, dDel, dDelp, dR, dRp, d2mu, dde
-real(8) :: sumP, fac, d2logW, dlogW_C, dlogW_Cp, term
-integer :: Oi, A, B, C, Cp, dd, ee, u, v, m
-logical :: pact(natoms)
+real(8),parameter :: SAFE_S_FLOOR = 1.0d-280, MU_CUT = 0.995d0, GCUT = 1.0d-11
+real(8),allocatable,save :: rdist(:), uvec(:,:), Pv(:), sP(:,:), gP(:,:), gpP(:,:), mP(:,:), wk(:)
+integer,allocatable,save :: act(:), lut(:), tl(:), pl(:,:)
+!$omp threadprivate(rdist, uvec, Pv, sP, gP, gpP, mP, wk, act, lut, tl, pl)
+real(8) :: muAB, x1, x2, x3, f3, q, p1, p2, p3, x1p, x2p, x3p, dpp, sumP, smx
+integer :: Oi, A, B, n, na, ia, npr, nt, ib, ns, sg(natoms)
+logical :: isact(natoms)
+if (dabs(wquad(i2)) .lt. SAFE_S_FLOOR) return
 if (allocated(rdist)) then
-   if (size(rdist) .ne. natoms) deallocate(rdist, uvec, wAB, mu, gAB, gpAB, sAB, Pvec, DlogP, DsumP, &
-                                           D2logPO, D2sumP, PD, DLc, gW)
+   if (size(rdist) .ne. natoms) deallocate(rdist, uvec, Pv, sP, gP, gpP, mP, wk, act, lut, tl, pl)
 endif
 if (.not. allocated(rdist)) then
-   allocate(rdist(natoms), uvec(3,natoms), wAB(3,natoms,natoms), mu(natoms,natoms))
-   allocate(gAB(natoms,natoms), gpAB(natoms,natoms), sAB(natoms,natoms))
-   allocate(Pvec(natoms), DlogP(natoms,natoms,3), DsumP(natoms,3))
-   allocate(D2logPO(natoms,3,natoms,3), D2sumP(natoms,3,natoms,3), PD(natoms,natoms,3), DLc(natoms,natoms,3), gW(natoms,3))
+   allocate(rdist(natoms), uvec(3,natoms), Pv(natoms), act(natoms), lut(natoms), tl(natoms))
+   allocate(sP(natoms,natoms), gP(natoms,natoms), gpP(natoms,natoms), mP(natoms,natoms))
+   allocate(wk(1), pl(2,natoms*natoms))
+   lut = 0
 endif
 Oi = atom_of(i2)
+n = 1
 do A = 1,natoms
    rdist(A) = dsqrt(sum((coor(:,i2)-acoor(:,A))**2))
    uvec(:,A) = (coor(:,i2)-acoor(:,A))/rdist(A)
+   if (rdist(A) .lt. rdist(n)) n = A
 enddo
+isact = .false.
+na = 0
 do A = 1,natoms
+   if (A .ne. Oi .and. A .ne. n) then
+      muAB = (rdist(A)-rdist(n))/Rij(A,n)
+      muAB = muAB + aij_mat(A,n)*(1.0d0-muAB**2)
+      if (muAB .ge. MU_CUT) cycle
+   endif
+   na = na + 1
+   act(na) = A
+   isact(A) = .true.
+enddo
+sumP = 0.0d0
+do ia = 1,na
+   A = act(ia)
+   Pv(A) = 1.0d0
    do B = 1,natoms
-      if (A .eq. B) cycle
-      wAB(:,A,B) = (acoor(:,A)-acoor(:,B))/Rij(A,B)
+      if (B .eq. A) cycle
       muAB = (rdist(A)-rdist(B))/Rij(A,B)
-      mu(A,B) = muAB
+      mP(B,ia) = muAB
       x1 = muAB + aij_mat(A,B)*(1.0d0-muAB**2)
       x2 = 1.5d0*x1 - 0.5d0*x1**3
       x3 = 1.5d0*x2 - 0.5d0*x2**3
       f3 = 1.5d0*x3 - 0.5d0*x3**3
-      sAB(A,B) = 0.5d0*(1.0d0-f3)
+      sP(B,ia) = 0.5d0*(1.0d0-f3)
       q = 1.0d0 - 2.0d0*aij_mat(A,B)*muAB
       p1 = 1.0d0-x1*x1 ; p2 = 1.0d0-x2*x2 ; p3 = 1.0d0-x3*x3
-      gAB(A,B) = -1.6875d0*p1*p2*p3*q
+      gP(B,ia) = -1.6875d0*p1*p2*p3*q
       x1p = q
       x2p = 1.5d0*p1*q
       x3p = 1.5d0*p2*x2p
-      dp = -2.0d0*( x1*x1p*p2*p3 + p1*x2*x2p*p3 + p1*p2*x3*x3p )
-      gpAB(A,B) = -1.6875d0*(dp*q - 2.0d0*aij_mat(A,B)*p1*p2*p3)
+      dpp = -2.0d0*( x1*x1p*p2*p3 + p1*x2*x2p*p3 + p1*p2*x3*x3p )
+      gpP(B,ia) = -1.6875d0*(dpp*q - 2.0d0*aij_mat(A,B)*p1*p2*p3)
+      Pv(A) = Pv(A)*sP(B,ia)
    enddo
+   sumP = sumP + Pv(A)
 enddo
-Pvec = 1.0d0
-do A = 1,natoms
+npr = 0
+nt = 0
+do ia = 1,na
+   A = act(ia)
    do B = 1,natoms
-      if (A .eq. B) cycle
-      Pvec(A) = Pvec(A)*sAB(A,B)
+      if (B .eq. A) cycle
+      if (isact(B) .and. B .lt. A) cycle
+      smx = sumP
+      if (A .ne. Oi .and. B .ne. Oi) then
+         smx = Pv(A)
+         if (isact(B)) smx = max(smx, Pv(B))
+         if (smx .lt. 1.0d-11*sumP) cycle
+      endif
+      if (smx*max(dabs(gP(B,ia)), dabs(gpP(B,ia))) .lt. GCUT*sumP) then
+         if (.not. (A .eq. Oi .and. sP(B,ia) .lt. 1.0d-3) .and. &
+             .not. (B .eq. Oi .and. 1.0d0-sP(B,ia) .lt. 1.0d-3)) cycle
+      endif
+      npr = npr + 1
+      pl(1,npr) = ia ; pl(2,npr) = B
+      if (lut(A) .eq. 0 .and. A .ne. Oi) then
+         nt = nt + 1 ; tl(nt) = A ; lut(A) = nt
+      endif
+      if (lut(B) .eq. 0 .and. B .ne. Oi) then
+         nt = nt + 1 ; tl(nt) = B ; lut(B) = nt
+      endif
    enddo
 enddo
-sumP = sum(Pvec)
-if (dabs(wquad(i2)) .lt. SAFE_S_FLOOR) then
-   return
+if (npr .gt. 0) then
+   ns = 0
+   do ia = 1,na
+      if (act(ia) .ne. Oi .and. Pv(act(ia)) .lt. 1.0d-11*sumP) cycle
+      ns = ns + 1
+      sg(ns) = act(ia)
+   enddo
+   ib = 2*nt*ns*3 + 2*nt*3 + 18*nt*nt
+   if (size(wk) .lt. ib) then
+      deallocate(wk)
+      allocate(wk(ib))
+   endif
+   call weight_hess_core(nt, wk(1), wk(1+9*nt*nt), wk(1+18*nt*nt), wk(1+18*nt*nt+ns*nt*3), wk(1+18*nt*nt+2*ns*nt*3), &
+                         wk(1+18*nt*nt+2*ns*nt*3+3*nt))
 endif
-DlogP = 0.0d0 ; D2logPO = 0.0d0 ; D2sumP = 0.0d0
-do A = 1,natoms
-   pact(A) = (A .eq. Oi) .or. (Pvec(A) .ge. 1.0d-14*sumP)
+do ia = 1,nt
+   lut(tl(ia)) = 0
 enddo
-do A = 1,natoms
-   do B = A+1,natoms
-      if (.not. (pact(A) .or. pact(B))) cycle
-      idx(1) = A ; idx(2) = B ; m = 2
-      if (Oi .ne. A .and. Oi .ne. B) then
-         m = 3 ; idx(3) = Oi
-      endif
-      do u = 1,m
-         C = idx(u)
-         caA(u) = merge(1.0d0,0.0d0,C .eq. Oi) - merge(1.0d0,0.0d0,C .eq. A)
-         caB(u) = merge(1.0d0,0.0d0,C .eq. Oi) - merge(1.0d0,0.0d0,C .eq. B)
-         cABv(u)= merge(1.0d0,0.0d0,C .eq. A) - merge(1.0d0,0.0d0,C .eq. B)
+
+contains
+
+subroutine weight_hess_core(nt, D2l, D2s, DL, PD, DsumP, gW)
+integer,intent(in) :: nt
+real(8),intent(out) :: D2l(nt,3,nt,3), D2s(nt,3,nt,3), DL(ns,nt,3), PD(ns,nt,3), DsumP(nt,3), gW(nt,3)
+real(8) :: ds(2,3), dm(2,3), d2s1(2,3,2,3), prA(3,3), prB(3,3), prR(3,3), vDel(2,3), vR(2,3), w3(3), rinv, caA(2), caB(2), cABv(2)
+real(8) :: rA, rB, mAB, gv, gpv, dde, d2mu, ss, term, fac, dw, t1
+integer :: k, u, v, m, idx(2), C, Cp, dd, ee, lA, lB, jb, ja, iaO
+integer :: ria(natoms)
+D2l = 0.0d0 ; D2s = 0.0d0 ; DL = 0.0d0
+ria = 0
+do k = 1,ns
+   ria(sg(k)) = k
+enddo
+iaO = ria(Oi)
+do k = 1,npr
+   ia = pl(1,k) ; A = act(ia) ; B = pl(2,k)
+   lA = lut(A) ; lB = lut(B)
+   m = 0
+   if (A .ne. Oi) then
+      m = m + 1
+      idx(m) = lA ; caA(m) = -1.0d0 ; caB(m) = 0.0d0 ; cABv(m) = 1.0d0
+   endif
+   if (B .ne. Oi) then
+      m = m + 1
+      idx(m) = lB ; caA(m) = 0.0d0 ; caB(m) = -1.0d0 ; cABv(m) = -1.0d0
+   endif
+   rA = rdist(A) ; rB = rdist(B) ; mAB = mP(B,ia)
+   gv = gP(B,ia) ; gpv = gpP(B,ia)
+   rinv = 1.0d0/Rij(A,B)
+   w3 = (acoor(:,A)-acoor(:,B))*rinv
+   do dd = 1,3
+      do ee = 1,3
+         dde = merge(1.0d0,0.0d0,dd .eq. ee)
+         prA(dd,ee) = (dde - uvec(dd,A)*uvec(ee,A))/rA
+         prB(dd,ee) = (dde - uvec(dd,B)*uvec(ee,B))/rB
+         prR(dd,ee) = (dde - w3(dd)*w3(ee))*rinv
       enddo
-      rA = rdist(A) ; rB = rdist(B) ; muAB = mu(A,B)
-      gv = gAB(A,B) ; gpv = gpAB(A,B)
-      rinv = 1.0d0/Rij(A,B)
+   enddo
+   do u = 1,m
       do dd = 1,3
-         do ee = 1,3
-            dde = merge(1.0d0,0.0d0,dd .eq. ee)
-            prA(dd,ee) = (dde - uvec(dd,A)*uvec(ee,A))/rA
-            prB(dd,ee) = (dde - uvec(dd,B)*uvec(ee,B))/rB
-            prR(dd,ee) = (dde - wAB(dd,A,B)*wAB(ee,A,B))*rinv
-         enddo
+         vDel(u,dd) = caA(u)*uvec(dd,A) - caB(u)*uvec(dd,B)
+         vR(u,dd) = cABv(u)*w3(dd)
+         dm(u,dd) = (vDel(u,dd) - mAB*vR(u,dd))*rinv
+         ds(u,dd) = gv*dm(u,dd)
       enddo
-      do u = 1,m
-         do dd = 1,3
-            vDel(u,dd) = caA(u)*uvec(dd,A) - caB(u)*uvec(dd,B)
-            vR(u,dd) = cABv(u)*wAB(dd,A,B)
-            dm(u,dd) = (vDel(u,dd) - muAB*vR(u,dd))*rinv
-            ds(u,dd) = gv*dm(u,dd)
-         enddo
-      enddo
-      d2s = 0.0d0
-      do v = 1,m ; do u = 1,m
-         do ee = 1,3 ; do dd = 1,3
-            d2mu = (caA(u)*caA(v)*prA(dd,ee) - caB(u)*caB(v)*prB(dd,ee))*rinv &
-                   - (vDel(v,ee)*vR(u,dd) + vDel(u,dd)*vR(v,ee))*rinv*rinv &
-                   - muAB*cABv(u)*cABv(v)*prR(dd,ee)*rinv &
-                   + 2.0d0*muAB*vR(u,dd)*vR(v,ee)*rinv*rinv
-            d2s(u,dd,v,ee) = gpv*dm(u,dd)*dm(v,ee) + gv*d2mu
-         enddo ; enddo
+   enddo
+   do v = 1,m ; do u = 1,m
+      do ee = 1,3 ; do dd = 1,3
+         d2mu = (caA(u)*caA(v)*prA(dd,ee) - caB(u)*caB(v)*prB(dd,ee))*rinv &
+                - (vDel(v,ee)*vR(u,dd) + vDel(u,dd)*vR(v,ee))*rinv*rinv &
+                - mAB*cABv(u)*cABv(v)*prR(dd,ee)*rinv + 2.0d0*mAB*vR(u,dd)*vR(v,ee)*rinv*rinv
+         d2s1(u,dd,v,ee) = gpv*dm(u,dd)*dm(v,ee) + gv*d2mu
       enddo ; enddo
-      ss = sAB(A,B)
-      if (ss .ge. SAFE_S_FLOOR) then
-         do u = 1,m
-            C = idx(u)
-            do dd = 1,3
-               DlogP(A,C,dd) = DlogP(A,C,dd) + ds(u,dd)/ss
-            enddo
-         enddo
-         do u = 1,m ; do v = 1,m ; do dd = 1,3 ; do ee = 1,3
-            term = d2s(u,dd,v,ee)/ss - ds(u,dd)*ds(v,ee)/ss**2
-            D2sumP(idx(u),dd,idx(v),ee) = D2sumP(idx(u),dd,idx(v),ee) + Pvec(A)*term
-            if (A .eq. Oi) D2logPO(idx(u),dd,idx(v),ee) = D2logPO(idx(u),dd,idx(v),ee) + term
-         enddo ; enddo ; enddo ; enddo
-      endif
-      ss = 1.0d0 - sAB(A,B)
-      if (ss .ge. SAFE_S_FLOOR) then
-         do u = 1,m
-            C = idx(u)
-            do dd = 1,3
-               DlogP(B,C,dd) = DlogP(B,C,dd) - ds(u,dd)/ss
-            enddo
-         enddo
-         do u = 1,m ; do v = 1,m ; do dd = 1,3 ; do ee = 1,3
-            term = -d2s(u,dd,v,ee)/ss - ds(u,dd)*ds(v,ee)/ss**2
-            D2sumP(idx(u),dd,idx(v),ee) = D2sumP(idx(u),dd,idx(v),ee) + Pvec(B)*term
-            if (B .eq. Oi) D2logPO(idx(u),dd,idx(v),ee) = D2logPO(idx(u),dd,idx(v),ee) + term
-         enddo ; enddo ; enddo ; enddo
-      endif
-   enddo
+   enddo ; enddo
+   ss = sP(B,ia)
+   ja = ria(A)
+   if (ja .gt. 0 .and. ss .ge. SAFE_S_FLOOR) then
+      do dd = 1,3 ; do u = 1,m
+         DL(ja,idx(u),dd) = DL(ja,idx(u),dd) + ds(u,dd)/ss
+      enddo ; enddo
+      do ee = 1,3 ; do v = 1,m ; do dd = 1,3 ; do u = 1,m
+         term = d2s1(u,dd,v,ee)/ss - ds(u,dd)*ds(v,ee)/ss**2
+         D2s(idx(u),dd,idx(v),ee) = D2s(idx(u),dd,idx(v),ee) + Pv(A)*term
+         if (A .eq. Oi) D2l(idx(u),dd,idx(v),ee) = D2l(idx(u),dd,idx(v),ee) + term
+      enddo ; enddo ; enddo ; enddo
+   endif
+   jb = ria(B)
+   ss = 1.0d0 - sP(B,ia)
+   if (jb .gt. 0 .and. ss .ge. SAFE_S_FLOOR) then
+      do dd = 1,3 ; do u = 1,m
+         DL(jb,idx(u),dd) = DL(jb,idx(u),dd) - ds(u,dd)/ss
+      enddo ; enddo
+      do ee = 1,3 ; do v = 1,m ; do dd = 1,3 ; do u = 1,m
+         term = -d2s1(u,dd,v,ee)/ss - ds(u,dd)*ds(v,ee)/ss**2
+         D2s(idx(u),dd,idx(v),ee) = D2s(idx(u),dd,idx(v),ee) + Pv(B)*term
+         if (B .eq. Oi) D2l(idx(u),dd,idx(v),ee) = D2l(idx(u),dd,idx(v),ee) + term
+      enddo ; enddo ; enddo ; enddo
+   endif
 enddo
-DsumP = 0.0d0
-do A = 1,natoms
-   do C = 1,natoms
-      do dd = 1,3
-         DsumP(C,dd) = DsumP(C,dd) + Pvec(A)*DlogP(A,C,dd)
-      enddo
-   enddo
-enddo
-block
-   integer :: na
-   na = 0
-   do A = 1,natoms
-      if (.not. pact(A)) cycle
-      na = na + 1
-      PD(na,:,:) = Pvec(A)*DlogP(A,:,:)
-      DLc(na,:,:) = DlogP(A,:,:)
-   enddo
-   call dgemm('T','N',3*natoms,3*natoms,na,1.0d0,PD,natoms,DLc,natoms,1.0d0,D2sumP,3*natoms)
-end block
-fac = 1.0d0/sumP
-do ee = 1,3 ; do C = 1,natoms
-   gW(C,ee) = DlogP(Oi,C,ee) - DsumP(C,ee)*fac
+do dd = 1,3 ; do C = 1,nt ; do k = 1,ns
+   PD(k,C,dd) = Pv(sg(k))*DL(k,C,dd)
+enddo ; enddo ; enddo
+do dd = 1,3 ; do C = 1,nt
+   DsumP(C,dd) = sum(PD(:,C,dd))
 enddo ; enddo
-do ee = 1,3 ; do Cp = 1,natoms ; do dd = 1,3 ; do C = 1,natoms
-   D2sumP(C,dd,Cp,ee) = D2logPO(C,dd,Cp,ee) &
-          - (D2sumP(C,dd,Cp,ee)*fac - DsumP(C,dd)*DsumP(Cp,ee)*fac*fac) + gW(C,dd)*gW(Cp,ee)
+call dgemm('T','N',3*nt,3*nt,ns,1.0d0,PD,ns,DL,ns,1.0d0,D2s,3*nt)
+fac = 1.0d0/sumP
+do ee = 1,3 ; do C = 1,nt
+   gW(C,ee) = DL(iaO,C,ee) - DsumP(C,ee)*fac
+enddo ; enddo
+do ee = 1,3 ; do Cp = 1,nt ; do dd = 1,3 ; do C = 1,nt
+   D2s(C,dd,Cp,ee) = D2l(C,dd,Cp,ee) &
+          - (D2s(C,dd,Cp,ee)*fac - DsumP(C,dd)*DsumP(Cp,ee)*fac*fac) + gW(C,dd)*gW(Cp,ee)
 enddo ; enddo ; enddo ; enddo
 do m = 1,nf
-   dlogW_C = fct(i2,m)*wquad(i2)
-   hess_out(:,:,:,:,m) = hess_out(:,:,:,:,m) + dlogW_C*D2sumP
+   dw = fct(i2,m)*wquad(i2)
+   if (dw .eq. 0.0d0) cycle
+   do ee = 1,3 ; do Cp = 1,nt ; do dd = 1,3
+      t1 = 0.0d0
+      do C = 1,nt
+         hess_out(tl(C),dd,tl(Cp),ee,m) = hess_out(tl(C),dd,tl(Cp),ee,m) + dw*D2s(C,dd,Cp,ee)
+         t1 = t1 + D2s(C,dd,Cp,ee)
+      enddo
+      hess_out(Oi,dd,tl(Cp),ee,m) = hess_out(Oi,dd,tl(Cp),ee,m) - dw*t1
+      hess_out(tl(Cp),ee,Oi,dd,m) = hess_out(tl(Cp),ee,Oi,dd,m) - dw*t1
+      hess_out(Oi,dd,Oi,ee,m) = hess_out(Oi,dd,Oi,ee,m) + dw*t1
+   enddo ; enddo ; enddo
 enddo
+end subroutine weight_hess_core
 end subroutine weight_hess_point
 
 subroutine weight_fraction_F(np, coor0, atom_of, baseat, shift, fct, acoor, Rij, aij, frac, Fsum)
