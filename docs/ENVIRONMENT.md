@@ -617,7 +617,7 @@ Run DIRECT on a small system:
 
 Newton-CG orbital steps (finite-difference Fock Hessian-vector products, preconditioned CG) replace DIIS from a given SCF cycle onward, once the orbital gradient RMS is below `ENGINE_NEWTON_START` (default 5e-3).
 
-- input key `newton_cg = N` in `&molecule` (also the TOML key, the Gaussian-style route token `Newton-CG=N`, env `ENGINE_NEWTON_ITER`): first cycle that uses Newton-CG. Default 64; `0` disables completely.
+- input key `newton_cg = N` in `&molecule` (also the TOML key, the route token `Newton-CG=N`, env `ENGINE_NEWTON_ITER`): first cycle that uses Newton-CG. Default 64; `0` disables completely.
 - `ENGINE_NEWTON=1`: force Newton-CG from cycle 3.
 - `ENGINE_NEWTON_CGTOL`: CG relative residual tolerance (default 0.1).
 - `ENGINE_NEWTON_START`: orbital-gradient threshold below which a Newton step is taken (default 5e-3). Larger values start earlier and are much less stable.
@@ -629,4 +629,4 @@ Newton-CG is an opt-in fallback: it lowers the number of cycles but each trial p
 
 ## Wavefunction stability
 
-`ENGINE_STABILITY=1` (Gaussian-style route token `Stable`, TOML `stability = 1`): after SCF converges, find the lowest eigenvalue of the orbital Hessian (Lanczos on the finite-difference Fock response, so J/COSX-K/XC are all included) and report whether it is negative (< -1e-3). `ENGINE_STABILITY=2` (`Stable=Opt`, `stability = 2`): on an instability, rotate the orbitals along the lowest eigenvector (step norm 0.5) and re-converge, up to 3 rounds. Closed-shell (RKS/RHF) runs test restricted-to-restricted stability only; RHF->UHF instabilities are not tested. Costs up to 40 Fock builds per check.
+`ENGINE_STABILITY=1` (route token `Stable`, TOML `stability = 1`): after SCF converges, find the lowest eigenvalue of the orbital Hessian (Lanczos on the finite-difference Fock response, so J/COSX-K/XC are all included) and report whether it is negative (< -1e-3). `ENGINE_STABILITY=2` (`Stable=Opt`, `stability = 2`): on an instability, rotate the orbitals along the lowest eigenvector (step norm 0.5) and re-converge, up to 3 rounds. Closed-shell (RKS/RHF) runs test restricted-to-restricted stability only; RHF->UHF instabilities are not tested. Costs up to 40 Fock builds per check.

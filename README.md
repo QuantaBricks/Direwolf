@@ -138,7 +138,7 @@ input is just `functional` + `baselabel` + `&atoms`.
 | `n_threads` | `0` | OpenMP threads; `0` = leave `OMP_NUM_THREADS` alone |
 | `verbose` | `1` | `0` quiet, `1` normal, `2` debug |
 | `resp_charges_on` | `.true.` | two-stage RESP atomic charges after SCF (see "RESP charges") |
-| `cube` | `''` | `'den'`, `'esp'`, `'esp_exact'` or a list such as `'den, esp'` (with RI-J on, `'esp'` takes the potential of the RI-J fitted density, rms 6e-4 Eh/e off the exact one and about 8x faster; `'esp_exact'` uses the exact density): Gaussian cube files `<base>.den.cube` (electron density, e/bohr^3) and `<base>.esp.cube` (electrostatic potential, Eh/e) of the converged wavefunction, written in a single-point run (not in an optimization step). Grid: 6 bohr around the molecule, 0.2 bohr spacing, coarser for large molecules (at most ~3e6 points); nuclei at their effective charge with an ECP, valence density only. With `tddft_nroots` the list may also hold TDDFT density requests `kind:state` (`diff:1`, `hole:2`, `elec:2`, `trans:1`; the key `tddft_cube` is accepted for the same list), written as `<base>.s<state>.<kind>.cube`; `'none'` skips the hole / electron analysis. In an optimization or an IRC the files belong to the last frame; `'all'` in the list (`'den, esp, all'`) writes them for every cycle / IRC point (`<base>.c001.den.cube`, `<base>.ts...`, `<base>.f001...`, `<base>.b001...`) |
+| `cube` | `''` | `'den'`, `'esp'`, `'esp_exact'` or a list such as `'den, esp'` (with RI-J on, `'esp'` takes the potential of the RI-J fitted density, rms 6e-4 Eh/e off the exact one and about 8x faster; `'esp_exact'` uses the exact density): cube files `<base>.den.cube` (electron density, e/bohr^3) and `<base>.esp.cube` (electrostatic potential, Eh/e) of the converged wavefunction, written in a single-point run (not in an optimization step). Grid: 6 bohr around the molecule, 0.2 bohr spacing, coarser for large molecules (at most ~3e6 points); nuclei at their effective charge with an ECP, valence density only. With `tddft_nroots` the list may also hold TDDFT density requests `kind:state` (`diff:1`, `hole:2`, `elec:2`, `trans:1`; the key `tddft_cube` is accepted for the same list), written as `<base>.s<state>.<kind>.cube`; `'none'` skips the hole / electron analysis. In an optimization or an IRC the files belong to the last frame; `'all'` in the list (`'den, esp, all'`) writes them for every cycle / IRC point (`<base>.c001.den.cube`, `<base>.ts...`, `<base>.f001...`, `<base>.b001...`) |
 | `ncenters` | `0` | atom count; `0` = infer from `&atoms` line count |
 | `unit` | `'angstrom'` | `'angstrom'` or `'bohr'` (applies to `&atoms`) |
 | `basedir` | `''` | directory to resolve `data/` against; `''` = built-in |
@@ -313,7 +313,7 @@ data/bases but aren't reachable by symbol through `run_engine.f90`
 (only direct `atomchg` via in-process `EngineUp` can address them).
 
 To add more: pull from Basis Set Exchange (NWChem format, or the
-`--gaussian94`/`--ecp`/`--ecp-only --nwchem-ecp` flags of
+`--ecp`/`--ecp-only --nwchem-ecp` flags of
 `scripts/import_basis.py` for an ECP), run the import script, then add
 a `resolve_basis_name` (`engine.f90`) case for a common-keyword alias.
 
@@ -442,7 +442,7 @@ converged geometry is also printed in the output as `[FINAL GEOMETRY]`.
 | tag | default | meaning |
 |---|---|---|
 | `opt_maxcyc` | `100` | max optimization cycles |
-| `opt_conv` | `'normal'` | `'normal'` (gmax 4.5e-4 / grms 3.0e-4 / dmax 1.8e-3 / drms 1.2e-3 / dE 1e-6, the Gaussian set) or `'tight'` (gmax 1.5e-5 / grms 1.0e-5 / dE 1e-8) |
+| `opt_conv` | `'normal'` | `'normal'` (gmax 4.5e-4 / grms 3.0e-4 / dmax 1.8e-3 / drms 1.2e-3 / dE 1e-6) or `'tight'` (gmax 1.5e-5 / grms 1.0e-5 / dE 1e-8) |
 | `opt_trust` | `0.3` | initial trust radius, bohr |
 | `opt_coord` | `'ric'` | `'ric'` (redundant internals) or `'cart'` |
 | `opt_restart` | `.true.` | resume from `<output>.opt.xyz` if present |

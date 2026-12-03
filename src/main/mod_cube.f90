@@ -1,7 +1,7 @@
 ! Copyright (c) 2026 QuantaBricks
 ! SPDX-License-Identifier: AGPL-3.0-or-later
 
-! Gaussian-format cube files of the converged electron density and electrostatic potential.
+! Cube files of the converged electron density and electrostatic potential.
 
 module mod_cube
 implicit none

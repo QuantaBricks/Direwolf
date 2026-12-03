@@ -158,12 +158,6 @@ namelist /professional/ prof_grid_cache, &
 
 call read_input_lines(infile, lines, nlines, MAXLINES)
 
-if (is_gaussian_extension(infile)) then
-   print *, 'Error: Gaussian input files (.com/.gjf) are not supported - write the input as a ', &
-            'native namelist (&molecule/&atoms) or a .toml: ', trim(infile)
-   stop 1
-endif
-
 call find_namelist_block(lines, nlines, 'molecule', buf, start, finish, found)
 if (.not. found) then
    print *, 'Error: &molecule namelist not found in ', trim(infile), &
@@ -684,22 +678,6 @@ contains
    end function
 
 end subroutine print_input_summary
-
-logical function is_gaussian_extension(name)
-character(len=*), intent(in) :: name
-character(len=8) :: ext
-integer :: l, i, ic
-l = len_trim(name)
-is_gaussian_extension = .false.
-if (l > 4) then
-   ext = name(l-3:l)
-   do i = 1, 4
-      ic = ichar(ext(i:i))
-      if (ic >= ichar('A') .and. ic <= ichar('Z')) ext(i:i) = char(ic + 32)
-   enddo
-   is_gaussian_extension = (ext == '.com' .or. ext == '.gjf')
-endif
-end function
 
 logical function has_extension(name, ext)
 character(len=*), intent(in) :: name, ext

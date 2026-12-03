@@ -38,7 +38,7 @@ conventions agree exactly at l<=1.
 ways: (1) NaCl and TiCl4 under the newly-added lanl2dz Na/Cl/Ti agree
 with Psi4 to 1e-9/4e-7 Hartree; (2) re-importing Pd's LANL2DZ ECP
 through the new nwchem-ecp parser under a throwaway label reproduced
-the original Gaussian94-format-parsed Pd energy bit-for-bit (-125.864922660
+the original file-parsed Pd energy bit-for-bit (-125.864922660
 both ways) - Psi4 doesn't bundle SDD at all, so this cross-parser check
 substitutes for a direct SDD/Psi4 comparison. Bare atomic Fe/Ti HF
 energies do NOT reliably cross-validate this way (both codes can
