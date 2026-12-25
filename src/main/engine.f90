@@ -44,7 +44,7 @@ use mod_engine_options, only: engine_options_t
 use mod_engine_report, only: rpt, report_reset
 use mod_hessian_freq, only: freq_unit, freq_mult, freq_thermo, freq_base, freq_temp, freq_pres
 use mod_meminfo, only: engine_mem_cap_bytes, engine_avail_at_start_bytes, get_memory_budget_bytes, get_process_memory_bytes, &
-    release_free_memory
+    release_free_memory, stage_enter
 use mod_xc, only: xc_select_functional, xc_uses_tau, xc_uses_vv10
 use mod_vv10, only: engine_vv10_nonself, vv10_dynamic, vv10_active_now, &
                      vv10_just_activated, vv10_switch_prms, vv10_flush_on_switch, &
@@ -228,6 +228,10 @@ block
       disp_d3_damping = "BJ"
       gcp_method = "b973c"
       req_3c_basis = "mtzvp"
+   case ("B3LYP-3C","B3LYP_3C","B3LYP3C")
+      disp_d3_damping = "BJABC"
+      gcp_method = "b3lyp/def2sv(p)"
+      req_3c_basis = "msvp"
    case ("R2SCAN-3C","R2SCAN_3C","R2SCAN3C")
       disp_d4_method = "r2scan-3c"
       gcp_method = "r2scan3c"
@@ -257,6 +261,9 @@ end block
 if (trim(Functional) .eq. "R2SCAN-3C" .or. trim(Functional) .eq. "R2SCAN_3C" .or. &
     trim(Functional) .eq. "R2SCAN3C") &
    Functional = "R2SCAN"
+if (trim(Functional) .eq. "B3LYP-3C" .or. trim(Functional) .eq. "B3LYP_3C" .or. &
+    trim(Functional) .eq. "B3LYP3C") &
+   Functional = "B3LYP5"
 use_chg_dispersion = (trim(Functional) .eq. "WB97X-D" .or. trim(Functional) .eq. "WB97X_D")
 call xc_select_functional(trim(Functional), HF_exchange_frac, RS_omega, RS_beta)
 call engine_startup_mark("xc_select")
@@ -718,6 +725,7 @@ itmax =150
 call engine_startup_mark("before SCFcycle")
 call prof_start("scf_total")
 block
+   if (.not. engine_quiet) call stage_enter('SCF')
    call SCFcycle(info,Emax,Pmax,itmax,iconv,econv,do_force, &
                  opts%nmr .or. opts%cosx_hi_reconverge .or. (do_force .and. cosx_enabled .and. .not. opts%quiet))
 end block
@@ -1435,6 +1443,7 @@ block
       stop
    endif
    if (opts%nmr .and. iconv == 1) then
+      if (.not. engine_quiet) call stage_enter('NMR')
       block
          use mod_cosmo_state, only: cosmo_enabled
          use mod_nmr, only: nmr_shielding, nmr_isotropy_anisotropy
@@ -1648,6 +1657,7 @@ block
       end block
    endif
    if (opts%polar .and. iconv == 1) then
+      if (.not. engine_quiet) call stage_enter('polarizability')
       block
          use mod_cosmo_state, only: cosmo_enabled
          use mod_engine_report, only: report_polar, report_polar_dynamic, report_energy_only
@@ -1739,6 +1749,7 @@ block
       end block
    endif
    if (opts%tddft_nroots > 0 .and. iconv == 1) then
+      if (.not. engine_quiet) call stage_enter('TDDFT')
       block
          use mod_cosmo_state, only: cosmo_enabled, f_eps, cosmo_cpcm
          use mod_cosmo_hessian, only: cosmo_hess_active
@@ -1935,6 +1946,7 @@ block
    endif
    call get_environment_variable("ENGINE_HESSIAN_TOTAL_DEBUG", envval, status=envstat)
    if ((envstat == 0 .or. opts%freq) .and. iconv == 1) then
+      if (.not. engine_quiet) call stage_enter('frequencies')
       iatom = 1; ic = 1
       if (envstat == 0) read(envval,*) iatom, ic
       block
@@ -2098,6 +2110,7 @@ if (do_force) then
          call DFT_calc(excf, fxca, fxcb, info, .true.)
       end block
    endif
+   if (.not. engine_quiet) call stage_enter('force')
    call prof_start("force")
    call calc_force(info)
    call prof_stop("force")
@@ -2393,7 +2406,7 @@ character(len=30) function resolve_basis_name(name_in)
 implicit none
 character(len=*),intent(in) :: name_in
 character(len=30) :: u
-integer :: i, ic
+integer :: i, ic, k
 
 u = adjustl(name_in)
 do i = 1, len_trim(u)
@@ -2435,7 +2448,22 @@ case ('CC-PVDZ-JKFIT');              resolve_basis_name = 'ccpvdzjkfit'
 case ('CC-PVTZ-JKFIT');              resolve_basis_name = 'ccpvtzjkfit'
 case ('CC-PVQZ-JKFIT');              resolve_basis_name = 'ccpvqzjkfit'
 case ('DEF2-UNIVERSAL-JKFIT');       resolve_basis_name = 'def2universaljkfit'
-case default;                        resolve_basis_name = name_in
+case default
+   resolve_basis_name = name_in
+   if (u(1:5) == 'DEF2-') then
+      resolve_basis_name = ''
+      k = 0
+      do i = 1, len_trim(u)
+         if (u(i:i) == '-') cycle
+         k = k + 1
+         ic = ichar(u(i:i))
+         if (ic >= ichar('A') .and. ic <= ichar('Z')) then
+            resolve_basis_name(k:k) = char(ic + 32)
+         else
+            resolve_basis_name(k:k) = u(i:i)
+         endif
+      enddo
+   endif
 end select
 end function resolve_basis_name
 
@@ -2447,6 +2475,12 @@ select case (trim(resolved_base))
 case ('ccpvdz','augccpvdz'); auto_ri_aux_basis = 'ccpvdzjkfit'
 case ('ccpvtz','augccpvtz'); auto_ri_aux_basis = 'ccpvtzjkfit'
 case ('ccpvqz');             auto_ri_aux_basis = 'ccpvqzjkfit'
+case ('mtzvp')
+   if (need_k_fit) then
+      auto_ri_aux_basis = 'def2universaljkfit'
+   else
+      auto_ri_aux_basis = 'def2mtzvprij'
+   endif
 case ('mtzvpp')
    if (need_k_fit) then
       auto_ri_aux_basis = 'def2universaljkfit'

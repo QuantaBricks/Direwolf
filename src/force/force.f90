@@ -75,6 +75,7 @@ INCLUDE 'parameter.h'
     real(8),allocatable :: fxc_a_local(:,:),fxc_b_local(:,:)
     real(8),allocatable :: ext_fxa(:,:),ext_fxb(:,:)
     logical :: xcf_done
+    logical :: j_force_done
     real(8),allocatable :: Pgat(:,:),Pgat_b(:,:),accf(:,:),accf_b(:,:)
     real(8),allocatable :: tauw(:)
     real(8) :: sacc
@@ -102,7 +103,10 @@ if (need_exact_family) then
       call get_environment_variable('ENGINE_FORCE_DENS', esp)
       if (trim(esp) .eq. '1') g2e_combined = .true.
    end block
-   if (g2e_combined) then
+   j_force_done = .false.
+   if (j_force_done) then
+      continue
+   else if (g2e_combined) then
       gw2(1) = merge(-2.0d0, 0.0d0, .not. engine_use_df_j)
       gw2(2) = merge(2.0d0*HF_exchange_frac, 0.0d0, (.not. cosx_enabled) .and. (.not. engine_use_df_k))
       call integrals_compute_force(nConts, Pa, Pb, dS, dHcore, dJi, dKa, dKb, g2e_atoms, gw2)

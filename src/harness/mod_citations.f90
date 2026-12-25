@@ -287,6 +287,8 @@ if (has_3c) then
       call use_ref('wb97x3c') ; call use_ref('d4a') ; call use_ref('d4b')
    else if (index(fu, 'PBEH-3C') > 0) then
       call use_ref('pbeh3c') ; call use_ref('d3') ; call use_ref('d3bj')
+   else if (index(fu, 'B3LYP-3C') > 0) then
+      call use_ref('d3') ; call use_ref('d3bj')
    endif
 endif
 if (.not. is_hf) then

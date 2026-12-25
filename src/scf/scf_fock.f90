@@ -36,6 +36,7 @@ logical,intent(in) :: need_deriv
 integer :: i,j,info,jlv
 integer(8) :: wc3,wc4,wc_rate
 real(8),allocatable :: Fxc_a(:,:),Fxc_b(:,:)
+real(8) :: xc_fine_prms_now
 real(8),allocatable :: Fra(:,:),Frb(:,:)
 real(8) :: ecoul_acc, exact_exchange_acc
 real(8),allocatable :: Ka(:,:),Kb(:,:)
@@ -48,6 +49,7 @@ real(8),allocatable :: Fock_cosmo(:,:)
 real(8) :: E_cosmo_nuc
 
 call mem_mark("scf_build_fock: entry", engine_verbose)
+call prof_start("fock_pre_xc")
 allocate(Fxc_a(nconts,nconts))
 allocate(Fxc_b(nconts,nconts))
 allocate(Fra(nconts,nconts))
@@ -67,6 +69,7 @@ call system_clock(count_rate=wc_rate)
 call system_clock(wc3)
 if (diis_debug) print *, "RTDBG entering DFT_calc iter=",iter
 if (diis_debug) call flush(6)
+call prof_stop("fock_pre_xc")
 call prof_start("dft_xc")
 if (HF_exchange_frac .ge. 1.0d0) then
    Exc = 0.0d0
@@ -76,6 +79,7 @@ else
    call  DFT_calc(Exc,Fxc_a,Fxc_b,info,need_deriv)
 endif
 call prof_stop("dft_xc")
+call prof_start("fock_xc_to_j")
 call mem_mark("Fock build after the XC", engine_verbose)
 call system_clock(wc4)
 dft_dt = real(wc4-wc3,8)/wc_rate
@@ -97,6 +101,7 @@ do jlv = 1,XC_NLEVEL-1
       exit
    endif
 enddo
+call prof_stop("fock_xc_to_j")
 call prof_start("coulomb_build")
 jk_fused_this_iter = .false.
 if (engine_use_df_j) then
@@ -110,6 +115,7 @@ else
    call integrals_build_coulomb(nconts, Ptot, Jmat)
 endif
 call prof_stop("coulomb_build")
+call prof_start("fock_after_j")
 call mem_mark("Fock build after the Coulomb part", engine_verbose)
 if (diis_debug) print *, "RTDBG coulomb_build done"
 if (diis_debug) call flush(6)
@@ -127,7 +133,7 @@ if (HF_exchange_frac .gt. 0.0d0) then
    cosx_k0_real = .false.
    if (cosx_enabled .and. iter .eq. 0) then
       call get_environment_variable("ENGINE_COSX_GUESS_K", gk_env, status=gk_st)
-      cosx_k0_real = (HF_exchange_frac .ge. 0.5d0)
+      cosx_k0_real = (HF_exchange_frac .gt. 0.0d0)
       if (gk_st .eq. 0 .and. trim(gk_env) .eq. "1") cosx_k0_real = .true.
       if (gk_st .eq. 0 .and. trim(gk_env) .eq. "0") cosx_k0_real = .false.
    endif
@@ -242,6 +248,7 @@ enddo
 deallocate(Fra)
 deallocate(Frb)
 E_n = E_n*0.5 + Exc + E_cosmo_nuc
+call prof_stop("fock_after_j")
 
 contains
 

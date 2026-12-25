@@ -26,7 +26,9 @@ INCLUDE 'parameter.h'
     real(8),intent(in) :: Prms_prev
     logical,intent(in) :: near_singular_S
     real(8),save :: level_shift = 0.0d0
-    real(8),parameter :: LEVEL_SHIFT_OFF_PRMS = 1.0d-4
+    real(8),parameter :: LEVEL_SHIFT_OFF_PRMS = 1.0d-7
+    real(8),parameter :: LEVEL_SHIFT_FULL_PRMS = 1.0d-3
+    real(8) :: shift_eff
     logical,save :: level_shift_env_read = .false.
     character(len=32) :: ls_envchar
     integer :: ls_envstat, nvirt_a, nvirt_b
@@ -54,6 +56,7 @@ INCLUDE 'parameter.h'
        level_shift_env_read = .true.
     endif
     apply_shift = (level_shift .ne. 0.0d0) .and. (Prms_prev .ge. LEVEL_SHIFT_OFF_PRMS)
+    shift_eff = level_shift*min(1.0d0, Prms_prev/LEVEL_SHIFT_FULL_PRMS)
     if (apply_shift) then
        allocate(C_a_prev(nconts,nconts), C_b_prev(nconts,nconts))
        C_a_prev = C_a
@@ -63,11 +66,11 @@ INCLUDE 'parameter.h'
     if (apply_shift) then
        nvirt_a = nconts - n_alpha
        if (nvirt_a .gt. 0) then
-          if (.not. level_shift_big(nconts, nvirt_a, level_shift, S, C_a_prev(1,n_alpha+1), Fa, Tmp, C_a)) then
+          if (.not. level_shift_big(nconts, nvirt_a, shift_eff, S, C_a_prev(1,n_alpha+1), Fa, Tmp, C_a)) then
           allocate(SCv(nconts,nvirt_a))
           call DGEMM('N','N',nconts,nvirt_a,nconts,1.0d0,S,nconts, &
                      C_a_prev(1,n_alpha+1),nconts,0.0d0,SCv,nconts)
-          call DGEMM('N','T',nconts,nconts,nvirt_a,level_shift,SCv,nconts, &
+          call DGEMM('N','T',nconts,nconts,nvirt_a,shift_eff,SCv,nconts, &
                      SCv,nconts,1.0d0,Fa,nconts)
           deallocate(SCv)
           endif
@@ -80,7 +83,11 @@ INCLUDE 'parameter.h'
 
     allocate(e1(nconts))
     diag_done = .false.
-    if (.not. diag_done) call DSYEVD('V','U',nconts,Fa,nconts,e1,WORK,LWORK,IWORK,LIWORK,INFO)
+    if (.not. diag_done) then
+       call openblas_set_num_threads(1)
+       if (.not. diag_done) call DSYEVD('V','U',nconts,Fa,nconts,e1,WORK,LWORK,IWORK,LIWORK,INFO)
+       call openblas_set_num_threads(omp_get_max_threads())
+    endif
     eLev_a = e1
     deallocate(e1)
 
@@ -94,11 +101,11 @@ INCLUDE 'parameter.h'
         if (apply_shift) then
            nvirt_b = nconts - n_beta
            if (nvirt_b .gt. 0) then
-              if (.not. level_shift_big(nconts, nvirt_b, level_shift, S, C_b_prev(1,n_beta+1), Fb, Tmp, C_b)) then
+              if (.not. level_shift_big(nconts, nvirt_b, shift_eff, S, C_b_prev(1,n_beta+1), Fb, Tmp, C_b)) then
               allocate(SCv(nconts,nvirt_b))
               call DGEMM('N','N',nconts,nvirt_b,nconts,1.0d0,S,nconts, &
                          C_b_prev(1,n_beta+1),nconts,0.0d0,SCv,nconts)
-              call DGEMM('N','T',nconts,nconts,nvirt_b,level_shift,SCv,nconts, &
+              call DGEMM('N','T',nconts,nconts,nvirt_b,shift_eff,SCv,nconts, &
                          SCv,nconts,1.0d0,Fb,nconts)
               deallocate(SCv)
               endif
@@ -107,7 +114,11 @@ INCLUDE 'parameter.h'
         call gemm_big('N','N',nconts,Fb,X,Tmp)
         call gemm_big('T','N',nconts,X,Tmp,Fb)
         diag_done = .false.
-        if (.not. diag_done) call DSYEVD('V','U',nconts,Fb,nconts,e2,WORK,LWORK,IWORK,LIWORK,INFO)
+        if (.not. diag_done) then
+           call openblas_set_num_threads(1)
+           if (.not. diag_done) call DSYEVD('V','U',nconts,Fb,nconts,e2,WORK,LWORK,IWORK,LIWORK,INFO)
+           call openblas_set_num_threads(omp_get_max_threads())
+        endif
         eLev_b = e2
         call gemm_big('N','N',nconts,X,Fb,C_b)
         deallocate(e2)

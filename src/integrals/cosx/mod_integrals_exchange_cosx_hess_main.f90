@@ -38,6 +38,10 @@ real(8) :: tkx(6), ncol_ar, nptall
 real(8),allocatable :: sw(:)
 integer :: nbh, nch, ich, cb
 integer :: nch_dev, nch_cpu
+integer :: nch_mix
+integer :: nleft
+logical :: mixoff
+character(len=8) :: mixenv
 integer :: nseg, s0, nsg
 integer :: acap, nsa, nbsc, ic, jc
 integer :: kvcap
@@ -136,9 +140,12 @@ if (fit) then
    enddo
 endif
 use_t5g = .false.
-nch_dev = 0 ; nch_cpu = 0
+nch_dev = 0 ; nch_cpu = 0 ; nch_mix = 0
+mixenv = ''
+call get_environment_variable('ENGINE_COSX_HESS_MIX', mixenv)
+mixoff = (trim(mixenv) .ne. '1')
 !$omp parallel default(shared) &
-!$omp&  private(t5on,nt5,q5,t5si,t5sj,t5ix,t5acc,hcon,chunk_ok,nhc,hcsi,hcsj,hcpar,hcG,hcGt,hcTk,hcTm,hceps,hcXK) &
+!$omp&  private(nleft,t5on,nt5,q5,t5si,t5sj,t5ix,t5acc,hcon,chunk_ok,nhc,hcsi,hcsj,hcpar,hcG,hcGt,hcTk,hcTm,hceps,hcXK) &
 !$omp&  private(ich,xb,x1b,x2b,wv,bv,av,Gv,Gtv,hv,htv,Psi,kv,mv,kp,mp,epsy,Hp,Hpp) &
 !$omp&  private(Hloc,gloc,Zloc,env_g,buf,dbuf,dbuf2,dbpp,dbvp,dbpp2,int_cache,Aval,Abra,Aket,th) &
 !$omp&  private(k_bound,esp_eff,r_far,seg_ab,seg_cl,seg_len2,seg_t,nij,sbb,sbk,skk) &
@@ -312,9 +319,15 @@ do ich = 1,nch
    if (psub) allocate(KCc(nbsc,N3,nop,ns), MCc(nbsc,N3,nop,ns))
 
    chunk_ok = .false.
+   nleft = 0
+   if (.not. chunk_ok) nleft = 0
    if (chunk_ok) then
       !$omp atomic
       nch_dev = nch_dev + 1
+      if (nleft .gt. 0) then
+         !$omp atomic
+         nch_mix = nch_mix + 1
+      endif
    else
       !$omp atomic
       nch_cpu = nch_cpu + 1
@@ -335,17 +348,20 @@ do ich = 1,nch
       if (.not. allocated(Rg)) allocate(Rg(n,mrhs,NGRP), Og(n,mrhs,NGRP))
       Asub(1:max(nsa,1),1:max(nsa,1),1:nbsc) => Abuf
    endif
-   if (.not. chunk_ok) then
+   if (.not. chunk_ok .or. nleft .gt. 0) then
    do g0 = 0, nb-1, nbsc
    ng = min(nbsc, nb-g0)
-   Asub(:,:,1:ng) = 0.0d0
-   kv = 0.0d0 ; mv = 0.0d0
+   if (.not. chunk_ok) then
+      Asub(:,:,1:ng) = 0.0d0
+      kv = 0.0d0 ; mv = 0.0d0
+   endif
    do si = 0,nBases-1
       di = cosx_shell_dim(si)
       atom_i = cosx_shell_atom(si)
       do sj_idx = cosx_ext_ptr(si)+1, cosx_ext_ptr(si+1)
          sj = cosx_ext_idx(sj_idx)
          if (.not. pok(sj_idx)) cycle
+         if (chunk_ok .and. .not. pd2(sj_idx)) cycle
          dfac = 2.0d0*(sqa(si)+sqa(sj))
          do_d2 = pd2(sj_idx)
          dj = cosx_shell_dim(sj)
@@ -353,7 +369,7 @@ do ich = 1,nch
          shls1e(1) = si ; shls1e(2) = sj ; shls1e(3) = g0 ; shls1e(4) = g0+ng
          tq2 = omp_get_wtime()
          tei = omp_get_wtime() ; cn1 = cn1 + 1.0d0
-         call grids1e_engine_cached(buf, shls1e, atm, size(atm,2), bas, nBases, env_g, 0_8, int_cache)
+         if (.not. chunk_ok) call grids1e_engine_cached(buf, shls1e, atm, size(atm,2), bas, nBases, env_g, 0_8, int_cache)
          call grids1e_ip_engine_cached(dbuf, shls1e, atm, size(atm,2), bas, nBases, env_g, 0_8, int_cache)
          if (sj .ne. si) then
             shls1e(1) = sj ; shls1e(2) = si
@@ -363,6 +379,7 @@ do ich = 1,nch
          te1 = te1 + (omp_get_wtime() - tei)
          tint = tint + (omp_get_wtime() - tq2)
 
+         if (.not. chunk_ok) then
          do j = 1,dj
             ao_j = cosx_ao_offset(sj) + j
             do i = 1,di
@@ -428,6 +445,7 @@ do ich = 1,nch
             enddo
          enddo
 
+         endif
          if (do_d2) then
             do s0 = 0, ng-1, nseg
                nsg = min(nseg, ng-s0)
@@ -529,6 +547,7 @@ do ich = 1,nch
       enddo
    enddo
 
+   if (.not. chunk_ok) then
    tq3 = omp_get_wtime()
    do is = 1,ns
       do gb = 1,ng,NGRP
@@ -628,6 +647,7 @@ do ich = 1,nch
                             Hloc(:,:,:,is), gloc(:,is), Zloc(:,:,:,is), XWloc, tkx, ts)
       enddo
       tpost = tpost + (omp_get_wtime() - tq3)
+   endif
    endif
    enddo
    endif
@@ -769,8 +789,8 @@ deallocate(pok, pd2, shon, aoc, slist, Csl, Bg, bnm)
 if (allocated(Zloc)) deallocate(Zloc)
 deallocate(XWloc)
 !$omp end parallel
-if (verbose) print '(A,I8,A,I8,A,I5,A)', " COSX HESS main pass: chunks on the card", nch_dev, ", on the CPU", nch_cpu, &
-      "  (", nbh, " points per chunk)"
+if (verbose) print '(A,I8,A,I8,A,I5,A,I8,A)', " COSX HESS main pass: chunks on the card", nch_dev, ", on the CPU", nch_cpu, &
+      "  (", nbh, " points per chunk);", nch_mix, " card chunks with pairs whose T5 ran on the CPU"
 if (verbose) flush(6)
 deallocate(sqa, ch_ib, ch_st, ch_nb)
 block

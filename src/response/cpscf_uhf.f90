@@ -157,12 +157,17 @@ endif
 
 if ((.not. cosx_enabled .or. HF_exchange_frac == 0.0d0) .and. &
     (.not. cpscf_dfj_response())) then
-   call integrals_build_jk_batch_uhf(nConts, nbatch, Dtot, &
-             Dtrial(:,:,:,1), Dtrial(:,:,:,2), &
-             Vout(:,:,:,1), Kscr(:,:,:,1), Kscr(:,:,:,2))
-   Vout(:,:,:,2) = Vout(:,:,:,1)
-   Vout(:,:,:,1) = Vout(:,:,:,1) - HF_exchange_frac*Kscr(:,:,:,1)
-   Vout(:,:,:,2) = Vout(:,:,:,2) - HF_exchange_frac*Kscr(:,:,:,2)
+   if (HF_exchange_frac == 0.0d0) then
+      call integrals_build_coulomb_batch(nConts, nbatch, Dtot, Vout(:,:,:,1))
+      Vout(:,:,:,2) = Vout(:,:,:,1)
+   else
+      call integrals_build_jk_batch_uhf(nConts, nbatch, Dtot, &
+                Dtrial(:,:,:,1), Dtrial(:,:,:,2), &
+                Vout(:,:,:,1), Kscr(:,:,:,1), Kscr(:,:,:,2))
+      Vout(:,:,:,2) = Vout(:,:,:,1)
+      Vout(:,:,:,1) = Vout(:,:,:,1) - HF_exchange_frac*Kscr(:,:,:,1)
+      Vout(:,:,:,2) = Vout(:,:,:,2) - HF_exchange_frac*Kscr(:,:,:,2)
+   endif
    if (allocated(cpscf_lr_dKa)) then
       block
          use mod_exchange, only: RS_beta
@@ -444,7 +449,7 @@ else
          Db(:,:,ib2) = Db(:,:,ib2) + transpose(Db(:,:,ib2))
          Dt(:,:,ib2) = Da(:,:,ib2) + Db(:,:,ib2)
       enddo
-      if (.not. rij .and. .not. kcosx) then
+      if (.not. rij .and. .not. kcosx .and. HF_exchange_frac /= 0.0d0) then
          call integrals_build_jk_batch_uhf(nConts, nch, Dt(:,:,1:nch), Da(:,:,1:nch), Db(:,:,1:nch), &
                                            Jt(:,:,1:nch), Ka(:,:,1:nch), Kb(:,:,1:nch))
       else
@@ -657,6 +662,7 @@ end subroutine cpscf_solve_vo_pcg_spin
 subroutine cpscf_solve_vo_bcg_spin(nConts, noa, nva, nob, nvb, npert, Ca, ea, Cb, eb, &
                                    HF_exchange_frac, RHSa, RHSb, Ua, Ub, niter_total, conv_thr)
 use mod_meminfo, only: release_free_memory
+use omp_lib, only: omp_get_wtime
 implicit none
 integer,intent(in) :: nConts, noa, nva, nob, nvb, npert
 real(8),intent(in) :: Ca(nConts,nConts), ea(nConts), Cb(nConts,nConts), eb(nConts)
@@ -668,7 +674,7 @@ integer :: na, nt, it, k, p, i, a, nk, info, lwork, q, nbr
 real(8),allocatable :: dm(:), R(:,:), Z(:,:), P_(:,:), Q_(:,:), G(:,:), ev(:), work(:), T(:,:), W3(:,:)
 logical,allocatable :: conv(:)
 logical :: verb
-real(8) :: zmx
+real(8) :: zmx, tbcg0
 external :: dgemm, dsyev
 verb = (engine_verbose .ge. 2)
 na = nva*noa ; nt = na + nvb*nob ; nbr = max(1, nt-na)
@@ -689,7 +695,16 @@ do p = 1,npert
    Ua(:,:,p) = reshape(Z(1:na,p),(/nva,noa/)) ; Ub(:,:,p) = reshape(Z(na+1:nt,p),(/nvb,nob/))
 enddo
 if (cphf_rhs_scratch) deallocate(RHSa, RHSb)
+if (verb) then
+   print '(A,I0,A)', '  UHF BCG: initial residual, response of ', npert, ' perturbations'
+   flush(6)
+endif
+tbcg0 = omp_get_wtime()
 call applyA(npert, Z, Q_)
+if (verb) then
+   print '(A,F9.2,A)', '  UHF BCG: initial residual done in ', omp_get_wtime() - tbcg0, ' s'
+   flush(6)
+endif
 niter_total = npert
 R = R - Q_
 allocate(P_(nt,npert))
@@ -702,7 +717,10 @@ do it = 1,200
       conv(p) = maxval(abs(Z(:,p))) < conv_thr
       if (conv(p)) Z(:,p) = 0.0d0
    enddo
-   if (verb) print '(A,I4,A,I5,A,ES10.3)', '  UHF BCG it', it, '  unconverged', count(.not. conv), '  max|z|', zmx
+   if (verb) then
+      print '(A,I4,A,I5,A,ES10.3)', '  UHF BCG it', it, '  unconverged', count(.not. conv), '  max|z|', zmx
+      flush(6)
+   endif
    if (all(conv)) exit
    if (it .eq. 1) then
       P_(:,1:npert) = Z ; nk = npert
@@ -812,7 +830,7 @@ integer :: npert, ipert
 integer :: pchunk, pstart, pend, pn, pidx
 integer(8), parameter :: pchunk_cache_bytes = 2_8*1024_8*1024_8
 real(8),allocatable :: s1oo_all_a(:,:,:), s1oo_all_b(:,:,:)
-real(8) :: tstage
+real(8) :: tstage, tprog0
 real(8) :: omp_get_wtime
 external :: omp_get_wtime
 real(8),allocatable :: dS(:,:,:), dHcore(:,:,:), dJi(:,:,:), dKa(:,:,:), dKb(:,:,:)
@@ -943,6 +961,7 @@ else
    allocate(Vtr(nConts,nConts,pchunk,2), Kscr(nConts,nConts,pchunk,2))
 endif
 
+tprog0 = omp_get_wtime()
 ipert = 0
 do iat = 1,natoms
    do ic = 1,3
@@ -981,6 +1000,11 @@ do iat = 1,natoms
 
       s1oo_all_a(:,:,ipert) = s1_MO_a(1:nocc_a,1:nocc_a)
       s1oo_all_b(:,:,ipert) = s1_MO_b(1:nocc_b,1:nocc_b)
+      if (engine_verbose .ge. 2 .and. (mod(ipert,20) .eq. 0 .or. ipert .eq. npert)) then
+         print '(A,I0,A,I0,A,F9.2,A)', ' CPSCF UHF Fock derivatives: perturbation ', ipert, ' of ', npert, ', ', &
+               omp_get_wtime() - tprog0, ' s'
+         flush(6)
+      endif
    enddo
 enddo
 
@@ -1059,6 +1083,11 @@ call cpu_time(ctmp_c); cphf_c_pass1 = ctmp_c - tstage_c
 call prof_add("hess_cphf_rhs", cphf_t_pass1)
 
 call prof_add_cpu("hess_cphf_rhs", cphf_c_pass1)
+if (engine_verbose .ge. 2) then
+   print '(A,F9.2,A)', ' CPSCF UHF right-hand sides built (s): ', omp_get_wtime() - tprog0, &
+         '  (Fock derivatives + J/K response + projection)'
+   flush(6)
+endif
 call cpscf_shrink_rhs_pieces()
 tstage = omp_get_wtime()
 

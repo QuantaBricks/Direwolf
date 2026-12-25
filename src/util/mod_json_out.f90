@@ -112,11 +112,12 @@ character(len=:), allocatable :: s
 s = jxyz(xyz)
 end function jgeom
 
-subroutine json_set_meta(version, build, functional, basis, charge, mult, runtype, symbols, znum, xyz)
+subroutine json_set_meta(version, build, functional, basis, charge, mult, runtype, symbols, znum, xyz, device)
 character(len=*), intent(in) :: version, build, functional, basis, runtype
 integer, intent(in) :: charge, mult, znum(:)
 character(len=*), intent(in) :: symbols(:)
 real(8), intent(in) :: xyz(:,:)
+character(len=*), intent(in), optional :: device
 integer :: i
 if (.not. opened) return
 runtype_name = trim(runtype)
@@ -134,7 +135,9 @@ do i = 1, size(znum)
    if (i > 1) s_meta = s_meta // ','
    s_meta = s_meta // ji(znum(i))
 enddo
-s_meta = s_meta // '],"input_geometry":' // jgeom(xyz) // '}'
+s_meta = s_meta // '],"input_geometry":' // jgeom(xyz)
+if (present(device)) s_meta = s_meta // ',"device":' // js(device)
+s_meta = s_meta // '}'
 end subroutine json_set_meta
 
 subroutine json_set_geometry(xyz)

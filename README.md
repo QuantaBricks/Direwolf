@@ -88,16 +88,16 @@ Other methods, documented in their own sections below:
 - **ECP** (effective core potentials): see "ECP" section below.
 - **Implicit solvation** (COSMO/CPCM + SMD): see "Solvation" section below.
 - **QM/MM point charges**: `&pointcharges` namelist (`npc`, `pc_q`, `pc_x`, `pc_y`, `pc_z`).
-- **Analytic gradients**: `calc_force = .true.` (default), for every functional/method combination above.
+- **Analytic gradients**: `calc_force = .true.` (off by default for single points; geometry optimisation, IRC and frequency runs compute it themselves), for every functional/method combination above.
 - **Frequencies, IR intensities, thermochemistry**: `runtype = 'freq'`, see "Frequencies" section below.
 
 ## Input file format
 
 The native format is a Fortran namelist (below).
 
-Fortran namelist. Working examples: `examples/friendly_format/`,
-`examples/drug_molecules/`, `examples/benchmark_accuracy/`,
-`examples/solvation/`, `examples/misc/` (`examples/README.md` groups them).
+Fortran namelist. Working examples: `examples/05_basis_sets/`,
+`examples/06_functionals/drug_molecules/`, `examples/06_functionals/`,
+`examples/04_solvation/`, `examples/misc/` (`examples/README.md` groups them).
 Namelist terminator is `/` or `&end`.
 
 ```
@@ -127,7 +127,7 @@ input is just `functional` + `baselabel` + `&atoms`.
 | `J` | `'RI'` | Coulomb build: `'exact'` or `'RI'` |
 | `K` | `'cosx'` | exchange build: `'exact'`, `'RI'`, or `'cosx'`; independent of `J` (default `RI`+`cosx` = RIJCOSX) |
 | `ri_aux_basis` | `''` | aux basis for the RI path; `''` = auto even-tempered. Bundled: cc-pVDZ/TZ/QZ-JKFIT, def2-universal-JFIT/JKFIT |
-| `calc_force` | `.true.` | also compute the analytic gradient |
+| `calc_force` | `.false.` | also compute the analytic gradient |
 | `runtype` | `'energy'` | what to calculate: `'energy'`, `'opt'` (geometry optimization), `'freq'` (analytic Hessian, harmonic frequencies, IR intensities, thermochemistry - see "Frequencies"), or a comma-separated list, e.g. `'opt, freq'` (frequencies at the optimized geometry). An `&opt` block (TOML: `[opt]`) also means optimize |
 | `freq` | `.false.` | older spelling of adding `'freq'` to `runtype` |
 | `spherical` | `.true.` | spherical (puream) vs Cartesian Gaussians |
@@ -194,7 +194,7 @@ Set `ecplabel` explicitly even when it equals `baselabel` (e.g.
 `baselabel='lanl2dz'` + `ecplabel='lanl2dz'`) - makes the pairing
 visible instead of relying on the default fallback, and is required if
 you want a *different* valence basis on top of the same core potential.
-See `examples/friendly_format/pd_hydrate_lanl2dz.inp`.
+See `examples/08_ecp/pd_hydrate_lanl2dz.inp`.
 
 Per-atom override (`&atoms` column format only): add up to two optional
 trailing columns to any atom line to mix basis families within one
@@ -369,7 +369,7 @@ constant automatically (no need to also set `epsilon` yourself);
 `cavity_type = 'gepol'` is the default and the only cavity type
 with an analytic force, so it's the right choice unless you're doing an
 energy-only COSMO-RS-style sigma-profile run (`'ks1993'`/`'yk1999'`/
-`'iswig'` above). See `examples/solvation/water_sigma_profile.inp` for
+`'iswig'` above). See `examples/04_solvation/water_sigma_profile.inp` for
 that variant.
 
 ### Example: water in implicit toluene, with the SMD CDS correction
@@ -397,7 +397,7 @@ H          -0.7584         0.0000         0.5861
 (CDS) term on top of the GePol/CPCM electrostatics above - it requires
 `cavity_type = 'gepol'` and a non-empty `solvent` (SMD's
 CDS parameterization is per-solvent, unlike the electrostatic part
-which only needs a dielectric constant). See `examples/solvation/water_smd_toluene.inp`.
+which only needs a dielectric constant). See `examples/04_solvation/water_smd_toluene.inp`.
 
 ## RESP charges
 
@@ -487,7 +487,7 @@ are rejected; COSMO IR intensities are accurate to ~10 % on the main bands.
 writes `[POLARIZABILITY]`: the 3 x 3 tensor (a.u.), the isotropic polarizability and the anisotropy. Closed-shell
 references only (HF, hybrids and (meta-)GGA with exact or RI-J and exact or COSX exchange); open shell,
 range-separated hybrids with exact exchange, solvent models, point charges and `polar` together with `opt` are
-rejected. See `examples/polarizability`.
+rejected. See `examples/12_polarizability`.
 
 ## Layout
 
@@ -527,7 +527,7 @@ EngineUp is safe to call more than once in the same process (resets all
 module state via `reset_engine_state()` first).
 
 Example: `examples/run_engine.f90` is a thin, file-driven front end
-(namelist input, see `examples/friendly_format/water_gau.inp`) for
+(namelist input, see `examples/15_input_files/water_gau.inp`) for
 one-off/scripted runs and regression checks. It is NOT the intended
 integration path for QM/MM or fragment-based-method use - link
 `EngineUp` directly (e.g. via `iso_c_binding`) and call it in-process, in
@@ -572,7 +572,7 @@ stay dynamically linked for that reason (LGPL permits linking from a
 closed-source caller only when dynamic). `gcp` and `dftd4` back the
 gCP/SRB basis-superposition-error correction and D4 dispersion used by
 the "-3c" composite methods (B97-3c, r2SCAN-3c, wB97X-3c - see
-`examples/benchmark_accuracy/README.md`).
+`examples/06_functionals/README.md`).
 
 ## How to cite
 

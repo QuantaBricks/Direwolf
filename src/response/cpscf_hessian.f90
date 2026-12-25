@@ -16,12 +16,18 @@ integer,intent(in) :: nConts, natoms
 real(8),intent(in) :: Pa(nConts,nConts), Pb(nConts,nConts), HF_exchange_frac
 real(8),intent(out) :: d2E_2e(3,natoms,3,natoms)
 real(8),intent(in),optional :: Cocc_a(:,:), Cocc_b(:,:)
-real(8),allocatable :: d2a(:,:,:,:), d2b(:,:,:,:)
-logical :: lrfuse
+real(8),allocatable :: d2a(:,:,:,:), d2b(:,:,:,:), d2J(:,:,:,:)
+logical :: lrfuse, j_direct_done
 real(8) :: omh, lrc
 cpscf_cosx_kx_proj = .false.
+if (allocated(cpscf_dfj_jx)) deallocate(cpscf_dfj_jx)
+if (allocated(cpscf_dfj_jxb)) deallocate(cpscf_dfj_jxb)
+cpscf_dfj_proj = .false.
+j_direct_done = .false.
 if (cosx_enabled .and. HF_exchange_frac > 0.0d0) then
-   if (engine_use_df_j .and. (cpscf_match_scf_requested() .or. cpscf_rij_mode(HF_exchange_frac))) then
+   if (j_direct_done) then
+      d2E_2e = d2J
+   else if (engine_use_df_j .and. (cpscf_match_scf_requested() .or. cpscf_rij_mode(HF_exchange_frac))) then
       call integrals_hessian_2e_df_j(nConts, natoms, Pa+Pb, d2E_2e)
    else
       call integrals_hessian_2e_direct(nConts, natoms, Pa, Pb, 0.0d0, d2E_2e)
@@ -91,7 +97,11 @@ if (cosx_enabled .and. HF_exchange_frac > 0.0d0) then
 else if (engine_use_df_j .and. HF_exchange_frac == 0.0d0) then
    call integrals_hessian_2e_df_j(nConts, natoms, Pa+Pb, d2E_2e)
 else
-   call integrals_hessian_2e_direct(nConts, natoms, Pa, Pb, HF_exchange_frac, d2E_2e)
+   if (j_direct_done) then
+      d2E_2e = d2J
+   else
+      call integrals_hessian_2e_direct(nConts, natoms, Pa, Pb, HF_exchange_frac, d2E_2e)
+   endif
    if (RS_omega > 0.0d0) then
       block
          real(8),allocatable :: d2lr(:,:,:,:)
@@ -102,10 +112,7 @@ else
       end block
    endif
 endif
-if (allocated(cpscf_dfj_jx)) deallocate(cpscf_dfj_jx)
-if (allocated(cpscf_dfj_jxb)) deallocate(cpscf_dfj_jxb)
-cpscf_dfj_proj = .false.
-if (cpscf_rij_mode(HF_exchange_frac)) then
+if (cpscf_rij_mode(HF_exchange_frac) .and. .not. j_direct_done) then
    cpscf_dfj_proj = present(Cocc_a)
    block
       character(len=4) :: ev

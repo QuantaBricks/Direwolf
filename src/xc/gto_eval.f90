@@ -544,7 +544,7 @@ Ly1 = factorial2(b)
 Lz1 = factorial2(c)
 val = 0
 do i = 1,nGauss
-   Nor2 = (2**(2*Lt+1.5)*expo(i)**(Lt+1.5))**0.5 * (Lx1 * Ly1 * Lz1 * PI **(1.5))**(-0.5)
+   Nor2 = (2.0d0**(2*Lt+1.5d0)*expo(i)**(Lt+1.5d0))**0.5d0 * (Lx1 * Ly1 * Lz1 * PI**(1.5d0))**(-0.5d0)
    rs = coor(1)**2 + coor(2)**2 + coor(3)**2
    val =coor(1)**a * coor(2)**b * coor(3)**c * &
          DEXP(-expo(i)*rs) * coeff(i) * Nor2+ val
@@ -571,7 +571,7 @@ Lz1 = factorial2(c)
 
 val = 0
 do i = 1,nGauss
-   Nor2 = (2**(2*Lt+1.5)*expo(i)**(Lt+1.5))**0.5 * (Lx1 * Ly1 * Lz1 * PI **(1.5))**(-0.5)
+   Nor2 = (2.0d0**(2*Lt+1.5d0)*expo(i)**(Lt+1.5d0))**0.5d0 * (Lx1 * Ly1 * Lz1 * PI**(1.5d0))**(-0.5d0)
    rs = coor(1)**2 + coor(2)**2 + coor(3)**2
 
    if (a .eq. 0) then

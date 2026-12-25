@@ -52,6 +52,7 @@ real(8),save :: cosx_fuse_omega = 0.0d0, cosx_fuse_c = 0.0d0
 real(8),save :: cosx_kscreen_base = 1.0d-7
 real(8),save :: cosx_kscreen_force = 1.0d-9
 real(8),save :: cosx_kscreen_incr = 1.0d-9
+real(8),save :: cosx_incr_rel_min = 1.0d-6
 real(8),parameter :: COSX_KSCREEN_INCR_FLOOR = 1.0d-16
 logical,save :: cosx_no_incremental = .false.
 logical,save :: cosx_response_mode = .false.
@@ -221,7 +222,6 @@ contains
 end subroutine cosx_incr_stash
 
 pure real(8) function cosx_kscreen_incr_value(cap, dmax) result(k)
-real(8),parameter :: COSX_INCR_REL_MIN = 1.0d-6
 real(8),intent(in) :: cap
 real(8),intent(in),optional :: dmax
 real(8) :: scale_by
@@ -229,7 +229,7 @@ scale_by = scf_prms_now
 if (cosx_incr_scale_dmax .and. present(dmax)) scale_by = dmax
 k = cap
 if (scale_by .gt. 0.0d0) &
-   k = min(cap, max(COSX_KSCREEN_INCR_FLOOR, max(cosx_kscreen, COSX_INCR_REL_MIN)*scale_by))
+   k = min(cap, max(COSX_KSCREEN_INCR_FLOOR, max(cosx_kscreen, cosx_incr_rel_min)*scale_by))
 end function cosx_kscreen_incr_value
 
 subroutine cosx_sort_grid_morton(n, coor, w, atom_of)
@@ -472,6 +472,15 @@ cosx_nBases_cached = nBases
 
 call get_environment_variable("ENGINE_COSX_BLKRAD", envchar, status=envstat)
 if (envstat .eq. 0) read(envchar,*) cosx_blkrad_max
+cosx_kscreen_base = 1.0d-10
+cosx_kscreen_incr = 1.0d-10
+if (near_singular_overlap) then
+   cosx_kscreen_base = 1.0d-10
+   cosx_kscreen_incr = 1.0d-10
+   cosx_incr_rel_min = 1.0d-10
+else
+   cosx_incr_rel_min = 1.0d-6
+endif
 call get_environment_variable("ENGINE_COSX_KSCREEN", envchar, status=envstat)
 if (envstat .eq. 0) read(envchar,*) cosx_kscreen_base
 cosx_kscreen = cosx_kscreen_base

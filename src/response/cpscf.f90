@@ -632,7 +632,9 @@ real(8) :: tv0
 if ((.not. cosx_enabled .or. HF_exchange_frac == 0.0d0) .and. &
     (.not. cpscf_dfj_response())) then
    if (HF_exchange_frac == 0.0d0) then
+      tv0 = omp_get_wtime()
       call integrals_build_coulomb_batch(nConts, nbatch, Dtrial, Jbuf)
+      cphf_t_vj = cphf_t_vj + (omp_get_wtime() - tv0)
    else
       call integrals_build_jk_batch(nConts, nbatch, Dtrial, Jbuf, Kbuf)
       Jbuf = Jbuf - 0.5d0*HF_exchange_frac*Kbuf

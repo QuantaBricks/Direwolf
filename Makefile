@@ -52,6 +52,7 @@ tagCOMPF77 = -c -O3 -fopenmp -I$(DATADIR) -J$(BUILDDIR)
 
 VPATH = src/main:src/harness:src/harness/opt:src/harness/irc:src/harness/io:src/harness/io/namelist:src/harness/io/xyz:src/harness/io/column:src/core:src/integrals:src/integrals/core:src/integrals/exact:src/integrals/df:src/integrals/cosx:src/integrals/force:src/integrals/hessian:src/localization:src/xc:src/dispersion:src/scf:src/response:src/tddft:src/nmr:src/force:src/guess:src/util:src/solvent:src/solvent/cavity:src/solvent/smd:src/solvent/cosmo_impl:examples
 
+
 objects = $(BUILDDIR)/mod_xcgrid_defaults.o \
           $(BUILDDIR)/mod_data.o \
           $(BUILDDIR)/mod_profile.o \
@@ -64,7 +65,12 @@ objects = $(BUILDDIR)/mod_xcgrid_defaults.o \
           $(BUILDDIR)/mod_meminfo.o \
           $(BUILDDIR)/mod_mem_predict.o \
           $(BUILDDIR)/exe_path_shim.o \
-          $(BUILDDIR)/mdj.o \
+          $(BUILDDIR)/mod_mdj_data.o \
+          $(BUILDDIR)/mod_mdj_kernels.o \
+          $(BUILDDIR)/mod_mdj_coulomb.o \
+          $(BUILDDIR)/mod_mdj_deriv.o \
+          $(BUILDDIR)/mod_mdj_grad.o \
+          $(BUILDDIR)/mod_mdj_hess.o \
           $(BUILDDIR)/mod_basis_files.o \
           $(BUILDDIR)/mod_integrals.o \
           $(BUILDDIR)/mod_integrals_core.o \
@@ -269,6 +275,7 @@ $(BUILDDIR)/mod_dispersion_d4.o: src/dispersion/mod_dispersion_d4.f90 $(DFTD4DIR
 $(BUILDDIR)/mod_gcp.o: src/dispersion/mod_gcp.f90 $(GCPDIR)/build/libgcp.so | $(BUILDDIR)
 	$(FORT90) $(tagCOMPGCP) $< -o $@
 
+
 $(BUILDDIR)/%.o: %.f90 | $(BUILDDIR)
 	$(FORT90) $(tagCOMP) $< -o $@
 
@@ -360,9 +367,7 @@ $(BUILDDIR)/nr_ecp_deriv.o: $(LIBCINTECPDIR)/nr_ecp_deriv.c $(LIBCINTDIR)/build/
 $(BUILDDIR)/ecp2f.o: $(LIBCINTECPDIR)/ecp2f.c $(LIBCINTDIR)/build/libcint.a | $(BUILDDIR)
 	$(CC) $(tagCOMPC) $< -o $@
 
-# mdj.c: Hermite-form RI-J three-centre kernel (Split-RI-J arrangement)
-$(BUILDDIR)/mdj.o: src/integrals/df/mdj.c $(LIBCINTDIR)/build/libcint.a | $(BUILDDIR)
-	$(CC) -c -O3 -march=$(MARCH) -fopenmp $< -o $@
+
 
 
 # exe_path_shim.c: readlink("/proc/self/exe",...) wrapper, called from
@@ -427,6 +432,12 @@ $(BUILDDIR)/mod_engine_options.o : $(BUILDDIR)/mod_engine_report.o
 $(BUILDDIR)/properties.o : $(BUILDDIR)/mod_engine_report.o $(BUILDDIR)/mod_integrals.o $(BUILDDIR)/mod_data.o
 $(BUILDDIR)/resp.o : $(BUILDDIR)/mod_integrals.o $(BUILDDIR)/mod_data.o $(BUILDDIR)/mod_profile.o
 $(BUILDDIR)/mod_integrals_coulomb.o  : $(BUILDDIR)/mod_integrals.o
+# Hermite-form RI-J three-centre kernel (Split-RI-J arrangement), mod_mdj_*.f90
+$(BUILDDIR)/mod_mdj_kernels.o : $(BUILDDIR)/mod_mdj_data.o
+$(BUILDDIR)/mod_mdj_coulomb.o : $(BUILDDIR)/mod_mdj_kernels.o
+$(BUILDDIR)/mod_mdj_deriv.o   : $(BUILDDIR)/mod_mdj_kernels.o
+$(BUILDDIR)/mod_mdj_grad.o    : $(BUILDDIR)/mod_mdj_deriv.o
+$(BUILDDIR)/mod_mdj_hess.o    : $(BUILDDIR)/mod_mdj_deriv.o
 $(BUILDDIR)/mod_integrals_exchange.o : $(BUILDDIR)/mod_integrals.o $(BUILDDIR)/mod_exchange.o
 $(BUILDDIR)/mod_integrals_exchange_cosx.o : $(BUILDDIR)/mod_integrals.o $(BUILDDIR)/mod_exchange.o $(BUILDDIR)/mod_data.o $(BUILDDIR)/gto_eval.o $(BUILDDIR)/grid_gen.o
 # Descendant submodules of exchange_cosx_impl (K / K_LR / K_SR / force
@@ -462,7 +473,7 @@ $(BUILDDIR)/engine.o                : $(BUILDDIR)/mod_tddft_density.o $(BUILDDIR
 $(BUILDDIR)/mod_tddft.o              : $(BUILDDIR)/cpscf.o $(BUILDDIR)/xc_hess.o $(BUILDDIR)/cpscf_apb.o $(BUILDDIR)/mod_integrals.o $(BUILDDIR)/mod_exchange.o
 $(BUILDDIR)/cpscf_debug.o            : $(BUILDDIR)/cpscf.o
 $(BUILDDIR)/mod_integrals_df_setup.o        : $(BUILDDIR)/mod_integrals.o $(BUILDDIR)/mod_mem_predict.o $(BUILDDIR)/mod_meminfo.o $(BUILDDIR)/mod_exchange.o $(BUILDDIR)/mod_data.o $(BUILDDIR)/mod_profile.o $(BUILDDIR)/mod_basis_files.o
-$(BUILDDIR)/mod_integrals_df_coulomb.o      : $(BUILDDIR)/mod_integrals.o $(BUILDDIR)/mod_data.o $(BUILDDIR)/mod_profile.o $(BUILDDIR)/mod_fixq.o
+$(BUILDDIR)/mod_integrals_df_coulomb.o      : $(BUILDDIR)/mod_mdj_coulomb.o $(BUILDDIR)/mod_mdj_grad.o $(BUILDDIR)/mod_mdj_hess.o $(BUILDDIR)/mod_integrals.o $(BUILDDIR)/mod_data.o $(BUILDDIR)/mod_profile.o $(BUILDDIR)/mod_fixq.o
 $(BUILDDIR)/mod_integrals_df_exchange.o     : $(BUILDDIR)/mod_integrals.o $(BUILDDIR)/mod_localization.o $(BUILDDIR)/mod_data.o $(BUILDDIR)/mod_profile.o
 $(BUILDDIR)/mod_integrals_df_force_store.o  : $(BUILDDIR)/mod_integrals.o $(BUILDDIR)/mod_mem_predict.o $(BUILDDIR)/mod_meminfo.o $(BUILDDIR)/mod_data.o $(BUILDDIR)/mod_profile.o $(BUILDDIR)/mod_exchange.o
 $(BUILDDIR)/mod_integrals_df_force_direct_j.o  : $(BUILDDIR)/mod_integrals.o $(BUILDDIR)/mod_data.o $(BUILDDIR)/mod_profile.o
@@ -527,6 +538,8 @@ $(BUILDDIR)/engine.o   : $(BUILDDIR)/mod_vv10_hess.o $(BUILDDIR)/mod_xc_hess_gre
 # get archived into libengine.a, and the example driver below supplies
 # the program entry point.
 $(BUILDDIR)/libengine.a: $(objects)
+	# rebuilt from scratch: ar rcs alone keeps members of objects that are no longer listed (a stale kernel object shadowed the new one)
+	rm -f $@
 	ar rcs $@ $(objects)
 
 # mod_engine_input* (src/io): input-file parsing, split out of

@@ -25,7 +25,7 @@ type :: engine_input_t
    character(64) :: ri_aux_basis = ''
    logical       :: spherical = .true.
    logical       :: harris_guess = .true.
-   logical       :: calc_force = .true.
+   logical       :: calc_force = .false.
    logical       :: freq = .false.
    logical       :: polar = .false.
    character(128):: polar_omega = ''
@@ -88,7 +88,7 @@ type :: engine_input_t
    logical        :: chk_write = .false.
    character(256) :: chk_file = ''
 
-   logical        :: molden_write = .false.
+   logical        :: molden_write = .true.
    character(256) :: molden_file = ''
    logical        :: molden_read = .false.
    character(256) :: molden_read_file = ''

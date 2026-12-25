@@ -51,6 +51,7 @@ if (trim(damping) .eq. 'ZERO') then
    call get_zero_damping(param, normalize_functional_name(functional), error)
 else
    call get_rational_damping(param, normalize_functional_name(functional), error)
+   if (trim(damping) .eq. 'BJABC' .and. .not. allocated(error)) param%s9 = 1.0d0
 endif
 
 if (allocated(error)) then

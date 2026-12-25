@@ -115,6 +115,11 @@ worst case it behaves exactly like production default.
 | `ENGINE_HARRIS_GUESS` | `0` / `1` | Force the SAD/atomic-HF initial guess off or on. Unset uses the driver's `harris_guess` namelist setting. |
 | `ENGINE_INCREMENTAL_FOCK` | `0` / `1` | Incremental (Almlöf) Fock builds. On by default; `0` disables it on the RI-J path. |
 | `ENGINE_DIIS_WINDOW` | integer | DIIS history depth. Default `10`. |
+| `ENGINE_NO_CANON` | `1` | Skip the canonicalisation of the orbitals at the end of a Newton-CG / SOSCF finish (default: canonicalise; the CPSCF Hessian and TDDFT need canonical orbitals). |
+| `ENGINE_FDAMP_UNTIL` | integer | Fock damping in the first SCF cycles: for cycles 2..N the Fock matrix is mixed, F = (1-w) F + w F_prev_mixed, no DIIS extrapolation is applied, and the density is not damped. Default `3`; `0` restores the old density damping (50/50 in cycle 2). Imatinib BP86/def2-SVP 14 -> 10 cycles, Eu(NO3)3 septet 48 -> 37 (and the lower state), 4 other organics and Fe(H2O)6 2+ unchanged or one cycle fewer, SH2 +1, Pd(H2O)8 2+ +2. |
+| `ENGINE_FDAMP_OLD` | real | Weight w of the previous mixed Fock matrix in the Fock damping. Default `0.7`. |
+| `ENGINE_FDAMP_HIST` | `0`/`1` | `0`: the raw Fock matrices of the damped cycles are not stored in the DIIS history (Fe(H2O)6 2+ 14 -> 21 cycles). Default `1`. |
+| `ENGINE_DAMP_UNTIL`, `ENGINE_DAMP_OLD` | integer, real | Density damping kept together with DIIS up to cycle N (default `0`, off) and the weight of the old density (default `0.5`). Only used with `ENGINE_FDAMP_UNTIL=0`. |
 | `ENGINE_DIIS_EPS` | real | Width of the ADIIS-to-DIIS blend, in terms of the DIIS error. Default `1.0`; `0.05` gives the earlier, slower hand-over (more iterations on metal-organic systems). |
 | `ENGINE_NO_ADIIS=1` | flag | Use plain DIIS only (several times more iterations on hard cases). |
 
@@ -237,7 +242,7 @@ Closed-shell references are unchanged.
 ## RI-J three-centre integrals in Hermite form (2026-10-13)
 
 - `ENGINE_DFJ_MD=0`: evaluate the DIRECT RI-J three-centre integrals with libcint, one call per (pair, aux shell)
-  triple, as before. By default (`src/integrals/df/mdj.c`) each shell pair's density (b-pass) or the fitted
+  triple, as before. By default (`src/integrals/df/mod_mdj_*.f90`) each shell pair's density (b-pass) or the fitted
   potential (J-pass) is contracted with the pair's McMurchie-Davidson Hermite expansion once per primitive pair,
   and the per-aux work is the Hermite Coulomb tensor R_{t+t'} only, eight aux primitives per SIMD block (the
   Split-RI-J arrangement). Same screening as the libcint path; b and J agree with it to 1e-13 relative.
@@ -498,9 +503,9 @@ change one only with a reference at hand.
 
 | Variable | Default | Effect |
 |---|---|---|
-| `ENGINE_COSX_KSCREEN` | `1e-7` | COSX K-build pair/point screening threshold (energy builds) |
+| `ENGINE_COSX_KSCREEN` | `1e-9` (`1e-10` when the overlap matrix is near-singular) | COSX K-build pair/point screening threshold (energy builds) |
 | `ENGINE_COSX_KSCREEN_FORCE` | `1e-9` | the same threshold after the SCF of a gradient run, so the force differentiates the build that produced the energy |
-| `ENGINE_COSX_KSCREEN_INCR` | `1e-9` | threshold of the incremental K updates |
+| `ENGINE_COSX_KSCREEN_INCR` | `1e-9` (`1e-10` when near-singular) | threshold of the incremental K updates |
 | `ENGINE_COSX_GRAD_KSCREEN` | `10 x` the force threshold | screening of the COSX gradient integrals |
 | `ENGINE_COSX_GRAD_KPAIR` | `1e-2 x` `..._GRAD_KSCREEN` | shell-pair bound of the COSX gradient; `..._GRAD_KSCREEN_LR` / `..._GRAD_KPAIR_LR` are the range-separated (omega > 0) counterparts |
 | `ENGINE_COSX_EXT_THRESHOLD` | `1e-6` | density-change threshold below which the COSX extrapolation is used |
@@ -546,26 +551,28 @@ internally.
 
 | `&professional` field | Env var it sets |
 |---|---|
-| `prof_grid_cache` (`0`/`1`) | `ENGINE_GRID_CACHE` |
-| `prof_xc_shellpair` (`1`) | `ENGINE_XC_SHELLPAIR` |
-| `prof_xc_pscreen` (real) | `ENGINE_XC_PSCREEN` |
-| `prof_xc_incr` (`1`) | `ENGINE_XC_INCR` |
-| `prof_xc_grid_tier` (`'LO'`/`'REGULAR'`/`'HIGH'`) | `ENGINE_XC_THEORY_TIER` |
-| `prof_level_shift` (Ha) | `ENGINE_LEVEL_SHIFT` |
-| `prof_opt_hess` (`'full'`) | `ENGINE_OPT_HESS` (coupled Lindh Hessian in the optimizer) |
-| `prof_p86_vwn` (`1`) | `ENGINE_P86_VWN` |
-| `prof_incremental_fock` (`0`/`1`) | `ENGINE_INCREMENTAL_FOCK` |
-| `prof_diis_window` (integer) | `ENGINE_DIIS_WINDOW` |
-| `prof_force_df_direct` (`1`) | `ENGINE_FORCE_DF_DIRECT` |
-| `prof_force_df_store` (`1`) | `ENGINE_FORCE_DF_STORE` |
-| `prof_force_df_force_direct` (`1`) | `ENGINE_FORCE_DF_FORCE_DIRECT` |
-| `prof_vv10_radial` (integer) | `ENGINE_VV10_RADIAL` |
-| `prof_vv10_angular` (Lebedev order) | `ENGINE_VV10_ANGULAR` |
-| `prof_vv10_rcut` (bohr) | `ENGINE_VV10_RCUT` |
-| `prof_vv10_rhocut` (real) | `ENGINE_VV10_RHOCUT` |
-| `prof_cosx_hi_level` (`1`/`2`/`3`) | sets `ENGINE_COSX_NRAD`/`NSPH` from a preset (coarser/**default**/finer than COSX's "hi" grid, 18/194) |
-| `prof_cosx_md_level` (`1`/`2`/`3`) | sets `ENGINE_COSX_NRAD_MD`/`NSPH_MD` from a preset (coarser/**default**/finer than "md", 14/110) |
-| `prof_cosx_lo_level` (`1`/`2`/`3`) | sets `ENGINE_COSX_NRAD_LO`/`NSPH_LO` from a preset (coarser/**default**/finer than "lo", 14/50) |
+| `grid_cache` (`0`/`1`) | `ENGINE_GRID_CACHE` |
+| `xc_shellpair` (`1`) | `ENGINE_XC_SHELLPAIR` |
+| `xc_pscreen` (real) | `ENGINE_XC_PSCREEN` |
+| `xc_incr` (`1`) | `ENGINE_XC_INCR` |
+| `xc_grid_tier` (`'LO'`/`'REGULAR'`/`'HIGH'`) | `ENGINE_XC_THEORY_TIER` |
+| `level_shift` (Ha) | `ENGINE_LEVEL_SHIFT` |
+| `p86_vwn` (`1`) | `ENGINE_P86_VWN` |
+| `incremental_fock` (`0`/`1`) | `ENGINE_INCREMENTAL_FOCK` |
+| `diis_window` (integer) | `ENGINE_DIIS_WINDOW` |
+| `canonical` (`1` default, `0`) | `ENGINE_NO_CANON` (`0` skips the re-diagonalisation of the orbitals after a Newton-CG / SOSCF finish; the CPSCF Hessian and TDDFT need them canonical) |
+| `xc_host_threads` (integer) | `ENGINE_XC_SPLIT_HOST_THREADS` (most CPU threads the late double-precision XC part may use; each keeps an n x n matrix, so this saves memory) |
+| `xc_double_switch` (real) | `ENGINE_XC_FINE_PRMS` (XC switches to double precision once the density change is below this; default 1e-4) |
+| `force_df_direct` (`1`) | `ENGINE_FORCE_DF_DIRECT` |
+| `force_df_store` (`1`) | `ENGINE_FORCE_DF_STORE` |
+| `force_df_force_direct` (`1`) | `ENGINE_FORCE_DF_FORCE_DIRECT` |
+| `vv10_radial` (integer) | `ENGINE_VV10_RADIAL` |
+| `vv10_angular` (Lebedev order) | `ENGINE_VV10_ANGULAR` |
+| `vv10_rcut` (bohr) | `ENGINE_VV10_RCUT` |
+| `vv10_rhocut` (real) | `ENGINE_VV10_RHOCUT` |
+| `cosx_hi_level` (`1`/`2`/`3`) | sets `ENGINE_COSX_NRAD`/`NSPH` from a preset (coarser/**default**/finer than COSX's "hi" grid, 18/194) |
+| `cosx_md_level` (`1`/`2`/`3`) | sets `ENGINE_COSX_NRAD_MD`/`NSPH_MD` from a preset (coarser/**default**/finer than "md", 14/110) |
+| `cosx_lo_level` (`1`/`2`/`3`) | sets `ENGINE_COSX_NRAD_LO`/`NSPH_LO` from a preset (coarser/**default**/finer than "lo", 14/50) |
 
 `ENGINE_HARRIS_GUESS` has no `&professional` field: `&molecule`'s own
 `harris_guess` field already covers it directly.
@@ -574,8 +581,8 @@ Example - reproduce the old always-STORE behaviour and a shorter DIIS
 window from the input file, no shell env needed:
 
     &professional
-     prof_grid_cache  = 1
-     prof_diis_window = 6
+     grid_cache  = 1
+     diis_window = 6
     &end
 
 ## Debug and diagnostics

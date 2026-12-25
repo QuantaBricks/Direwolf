@@ -59,7 +59,7 @@ Directories are grouped by purpose:
 - `frequencies/` - analytic Hessian, harmonic frequencies, IR intensities and
   thermochemistry (`runtype = 'freq'`) in native and TOML input formats.
 - `nmr/` - GIAO magnetic shielding tensors (`runtype = 'nmr'`).
-- `tddft/` - vertical excitation energies and oscillator strengths (`tddft_nroots`), in a solvent, and on the
+- `tddft/` - vertical excitation energies and oscillator strengths (`&tddft`, `nroots`), in a solvent, and on the
   last frame of an optimization together with cube files. See that directory's own README.
 - `optimization/` - geometry optimization (`runtype = 'opt'`, optional `&opt` namelist): the
   minimal case, Cartesian vs redundant-internal coordinates, tight

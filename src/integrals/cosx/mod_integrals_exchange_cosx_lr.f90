@@ -34,6 +34,8 @@ integer,pointer :: cosx_blkptr_p(:), cosx_blkidx_p(:)
 integer,pointer :: blkstart_p(:)
 real(8),allocatable :: D_pair_max(:,:)
 real(8),allocatable :: D_weighted_max(:)
+real(8),allocatable :: D_row(:)
+real(8) :: D_row_all, rsum
 real(8) :: pair_bound
 integer,allocatable :: ao2shell(:)
 integer :: nu, mu, ii
@@ -150,7 +152,7 @@ endif
 stage_changed = (stage_now .ne. cosx_stage_prev_lr)
 do_incremental = cosx_incr_valid_lr .and. (.not. stage_changed) .and. (cosx_stage_settle_lr .eq. 0) &
                   .and. (.not. cosx_no_incremental) .and. (.not. cosx_no_incremental_lr) &
-                  .and. (.not. cosx_response_mode)
+                  .and. (.not. cosx_response_mode) .and. (.not. cosx_tail_full)
 cosx_G_hi_valid_lr = .false.
 is_full_hi_build_lr = cosx_keep_g_cache .and. cosx_need_force_hi .and. (.not. do_incremental) .and. (stage_now .eq. 3)
 if (is_full_hi_build_lr) then
@@ -207,6 +209,17 @@ if (do_incremental) then
    enddo
    !$omp end parallel do
    deallocate(ao2shell)
+   allocate(D_row(0:nBases-1))
+   !$omp parallel do default(shared) private(si,mu,rsum) schedule(dynamic)
+   do si = 0,nBases-1
+      D_row(si) = 0.0d0
+      do mu = cosx_ao_offset(si)+1, cosx_ao_offset(si)+cosx_shell_dim(si)
+         rsum = sum(max(abs(Da_eff(:,mu)), abs(Db_eff(:,mu))))
+         D_row(si) = max(D_row(si), rsum)
+      enddo
+   enddo
+   !$omp end parallel do
+   D_row_all = maxval(D_row)
    allocate(D_weighted_max(0:nBases-1))
    !$omp parallel do default(shared) private(si) schedule(dynamic)
    do si = 0,nBases-1
@@ -269,7 +282,7 @@ do ib = 0,nblocks-1
          si = cosx_blkidx_p(kk)
          do sj_idx = cosx_ext_ptr_lr_sym(si)+1, cosx_ext_ptr_lr_sym(si+1)
             sj = cosx_ext_idx_lr_sym(sj_idx)
-            if (D_pair_max(si,sj) .le. 0.0d0) cycle
+            if (max(D_row(si),D_row(sj)) .le. 0.0d0) cycle
             seg_ab = cosx_shell_cen(:,sj) - cosx_shell_cen(:,si)
             seg_len2 = sum(seg_ab*seg_ab)
             if (seg_len2 .gt. 0.0d0) then
@@ -285,11 +298,11 @@ do ib = 0,nblocks-1
             else
                esp_eff = cosx_esp_bound_lr(si,sj)
             endif
-            local_D_max = max(local_D_max, esp_eff*D_pair_max(si,sj))
+            local_D_max = max(local_D_max, esp_eff*max(D_row(si),D_row(sj)))
          enddo
       enddo
-      local_D_max = max(local_D_max, cosx_ext_threshold*global_D_max)
-      block_bound = (cosx_Xblock_p(ib+1)**2) * dble(maxd) * local_D_max
+      local_D_max = max(local_D_max, cosx_ext_threshold*D_row_all)
+      block_bound = (cosx_Xblock_p(ib+1)**2) * local_D_max
       if (block_bound .lt. kscreen_use_lr) then
          skip_local = skip_local + 1
          skip_pts_local = skip_pts_local + nb
@@ -429,10 +442,6 @@ do ib = 0,nblocks-1
             esp_eff = min(cosx_esp_bound_lr(si,sj), cosx_esp_mono(si,sj)/r_far)
          else
             esp_eff = cosx_esp_bound_lr(si,sj)
-         endif
-         if (do_incremental) then
-            pair_bound = x_block_max*esp_eff*D_pair_max(si,sj)
-            if (pair_bound .lt. kscreen_use_lr) cycle
          endif
          k_bound = x_block_max*esp_eff*max(F_gmax(si),F_gmax(sj))
          if (k_bound .lt. kscreen_use_lr) cycle
@@ -654,6 +663,7 @@ if (is_full_hi_build_lr) cosx_G_hi_valid_lr = .true.
 deallocate(Da_eff, Db_eff)
 if (allocated(D_pair_max)) deallocate(D_pair_max)
 if (allocated(D_weighted_max)) deallocate(D_weighted_max)
+if (allocated(D_row)) deallocate(D_row)
 call cosx_malloc_trim()
 
 end subroutine integrals_build_exchange_cosx_lr

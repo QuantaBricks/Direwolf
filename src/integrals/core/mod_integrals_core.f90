@@ -446,8 +446,8 @@ block
                Ly1 = factorial2(bb)
                Lz1 = factorial2(cc)
                do ip = 1,atoms(ia)%shell(ish)%nGauss
-                  NorA = (2**(2*Lt+1.5)*atoms(ia)%shell(ish)%exponents(ip)**(Lt+1.5))**0.5 &
-                         * (Lx1*Ly1*Lz1*PI**(1.5))**(-0.5)
+                  NorA = (2.0d0**(2*Lt+1.5d0)*atoms(ia)%shell(ish)%exponents(ip)**(Lt+1.5d0))**0.5d0 &
+                         * (Lx1*Ly1*Lz1*PI**(1.5d0))**(-0.5d0)
                   atoms(ia)%shell(ish)%cnVal(ip,idim) = atoms(ia)%shell(ish)%contrCoeff(ip)*NorA
                enddo
             enddo

@@ -3,7 +3,7 @@
 
 ! Do DFT calculation
 
-subroutine  DFT_calc(Exc,Fxc_a,Fxc_b,info,need_deriv)
+recursive subroutine  DFT_calc(Exc,Fxc_a,Fxc_b,info,need_deriv)
 
 use MOL_info
 use GRID_INFO
@@ -104,7 +104,8 @@ INCLUDE 'parameter.h'
 
     if (need_deriv .and. .not. allocated(TempD_all)) allocate(TempD_all(10,ngrids))
 
-    if (vv10_active .and. .not. engine_vv10_nonself .and. vv10_active_now) call DFT_vv10_nlc_pass(Fxc_a, Fxc_b, Exc)
+    if (vv10_active .and. .not. engine_vv10_nonself .and. vv10_active_now .and. .not. xc_host_only) &
+       call DFT_vv10_nlc_pass(Fxc_a, Fxc_b, Exc)
 
     !$omp parallel &
     !$omp&   private(ib,batch_start,nb,ib_cache,local_start,igrid,ip,ii,jj,n_sig,n_sig_wide,dd,sig_idx,narrow_idx) &

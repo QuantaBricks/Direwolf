@@ -120,6 +120,7 @@ integer,parameter :: DFT_BATCH = 64
 real(8),parameter :: XC_SIG_TIGHT = 1.0d-7
 real(8),parameter :: XC_SIG_LOOSE = 1.0d-5
 real(8) :: xc_sig_now = XC_SIG_TIGHT
+logical :: xc_host_only = .false.
 
 integer :: n_dft_batches = 0
 integer :: max_dft_batch_nsig = 0

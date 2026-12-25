@@ -76,7 +76,7 @@ public :: df_force_need_gb
 public :: df_force_avail_gb
 public :: engine_use_df, engine_use_df_j, engine_use_df_k, engine_do_force
 public :: cosx_promote_md
-public :: cosx_force_hi_grid, cosx_all_hi, cosx_all_hi_force, cosx_force_loose
+public :: cosx_force_hi_grid, cosx_all_hi, cosx_all_hi_force, cosx_force_loose, cosx_tail_full
 public :: cosx_needs_rebuild
 public :: scf_prms_now
 public :: near_singular_overlap
@@ -108,6 +108,7 @@ logical :: engine_do_force = .false.
 logical :: cosx_promote_md = .false.
 logical :: cosx_force_hi_grid = .false.
 logical :: cosx_all_hi = .false.
+logical :: cosx_tail_full = .false.
 logical :: cosx_all_hi_force = .false.
 logical :: cosx_force_loose = .false.
 logical :: cosx_needs_rebuild = .true.

@@ -5,66 +5,16 @@
 
 submodule (mod_integrals) df_coulomb_impl
 use iso_c_binding, only: c_int, c_long, c_double
+use mod_mdj_data, only: mdj_init, mdj_nauxf
+use mod_mdj_coulomb, only: mdj_bfinal, mdj_jprep, mdj_bpass_pair, mdj_jpass_pair, mdj_bpass_multi, &
+                           mdj_jpass_multi, mdj_b3c_pair, mdj_bpass_pair_g => mdj_bpass_pair
+use mod_mdj_grad, only: mdj_grad_pair, mdj_jx_pair
+use mod_mdj_hess, only: mdj_b1_pair, mdj_hess_pair
 implicit none
 real(8),allocatable :: dfj_cmp_J(:,:), dfj_cmp_b(:)
 integer(8) :: mdj_ghs = -1
 integer :: mdj_npair = -1
 integer,allocatable :: mdj_pish(:), mdj_pjsh(:)
-interface
-   function mdj_init(atm_, bas_, nbas_, norb_, env_, pure_) bind(C, name='mdj_init')
-      import :: c_int, c_long, c_double
-      integer(c_int) :: atm_(*), bas_(*), nbas_, norb_, pure_
-      real(c_double) :: env_(*)
-      integer(c_long) :: mdj_init
-   end function
-   subroutine mdj_bfinal(G_, b_) bind(C, name='mdj_bfinal')
-      import :: c_double
-      real(c_double) :: G_(*), b_(*)
-   end subroutine
-   subroutine mdj_jprep(c_, H_) bind(C, name='mdj_jprep')
-      import :: c_double
-      real(c_double) :: c_(*), H_(*)
-   end subroutine
-   subroutine mdj_grad_pair(ish_, jsh_, D_, H_, schw_, auxb_, cut0_, gA_, gB_, gC_) bind(C, name='mdj_grad_pair')
-      import :: c_int, c_double
-      integer(c_int) :: ish_, jsh_
-      real(c_double) :: D_(*), H_(*), schw_, auxb_(*), cut0_, gA_(3), gB_(3), gC_(*)
-   end subroutine
-   subroutine mdj_bpass_pair_g(ish_, jsh_, D_, schw_, auxb_, cut_, G_) bind(C, name='mdj_bpass_pair')
-      import :: c_int, c_double
-      integer(c_int) :: ish_, jsh_
-      real(c_double) :: D_(*), schw_, auxb_(*), cut_, G_(*)
-   end subroutine
-   subroutine mdj_b1_pair(ish_, jsh_, D_, schw_, auxb_, cut_, ldG_, G0_, GI_, GJ_, GK_) bind(C, name='mdj_b1_pair')
-      import :: c_int, c_long, c_double
-      integer(c_int) :: ish_, jsh_
-      integer(c_long) :: ldG_
-      real(c_double) :: D_(*), schw_, auxb_(*), cut_, G0_(*), GI_(*), GJ_(*), GK_(*)
-   end subroutine
-   subroutine mdj_hess_pair(ish_, jsh_, D_, H_, schw_, auxb_, cut_, nat_, aI_, aJ_, d2_) bind(C, name='mdj_hess_pair')
-      import :: c_int, c_double
-      integer(c_int) :: ish_, jsh_, nat_, aI_, aJ_
-      real(c_double) :: D_(*), H_(*), schw_, auxb_(*), cut_, d2_(*)
-   end subroutine
-   subroutine mdj_jx_pair(ish_, jsh_, H_, schw_, auxb_, cut_, nat_, SA_, SB_, nK_, Klist_, SK_) bind(C, name='mdj_jx_pair')
-      import :: c_int, c_double
-      integer(c_int) :: ish_, jsh_, nat_, nK_, Klist_(*)
-      real(c_double) :: H_(*), schw_, auxb_(*), cut_, SA_(*), SB_(*), SK_(*)
-   end subroutine
-   subroutine mdj_bpass_multi(ish_, jsh_, D_, ldD_, nb_, schw_, auxb_, cut_, G_, ldG_) bind(C, name='mdj_bpass_multi')
-      import :: c_int, c_long, c_double
-      integer(c_int) :: ish_, jsh_, ldD_, nb_
-      integer(c_long) :: ldG_
-      real(c_double) :: D_(*), schw_, auxb_(*), cut_, G_(*)
-   end subroutine
-   subroutine mdj_jpass_multi(ish_, jsh_, H_, ldH_, nb_, schw_, auxb_, cut0_, cb_, cut_, J_, ldJ_) &
-         bind(C, name='mdj_jpass_multi')
-      import :: c_int, c_long, c_double
-      integer(c_int) :: ish_, jsh_, nb_, ldJ_
-      integer(c_long) :: ldH_
-      real(c_double) :: H_(*), schw_, auxb_(*), cut0_, cb_(*), cut_, J_(*)
-   end subroutine
-end interface
 contains
 
 module subroutine integrals_build_coulomb_df(nConts_in, Ptot, J)
@@ -269,20 +219,7 @@ integer,allocatable :: count_per_ish(:), offset_per_ish(:)
 
 maxdiag = maxval(aux_shell_bound)
 
-if (allocated(df_shell_ncgto)) deallocate(df_shell_ncgto, df_shell_offset)
-allocate(df_shell_ncgto(0:nBases+nBasesAux-1), df_shell_offset(0:nBases+nBasesAux-1))
-t = 0
-do ish = 0,nBases-1
-   df_shell_ncgto(ish) = cgto_engine(ish, basDF)
-   df_shell_offset(ish) = t
-   t = t + df_shell_ncgto(ish)
-enddo
-t = 0
-do ksh = nBases,nBases+nBasesAux-1
-   df_shell_ncgto(ksh) = cgto_engine(ksh, basDF)
-   df_shell_offset(ksh) = t
-   t = t + df_shell_ncgto(ksh)
-enddo
+call df_build_shell_tables()
 
 if (df_triple_defer) return
 
@@ -1318,18 +1255,6 @@ integer,intent(in) :: nConts_in
 real(8),intent(in) :: Ptot(nConts_in,nConts_in), this_cutoff, dmax_shell(0:nBases-1,0:nBases-1), maxdiag
 real(8),intent(out) :: J(nConts_in,nConts_in)
 real(8),allocatable,intent(out),optional :: bout(:)
-interface
-   subroutine mdj_bpass_pair(ish_, jsh_, D_, schw_, auxb_, cut_, G_) bind(C, name='mdj_bpass_pair')
-      import :: c_int, c_double
-      integer(c_int) :: ish_, jsh_
-      real(c_double) :: D_(*), schw_, auxb_(*), cut_, G_(*)
-   end subroutine
-   subroutine mdj_jpass_pair(ish_, jsh_, H_, schw_, auxb_, cut0_, cb_, cut_, Js_) bind(C, name='mdj_jpass_pair')
-      import :: c_int, c_double
-      integer(c_int) :: ish_, jsh_
-      real(c_double) :: H_(*), schw_, auxb_(*), cut0_, cb_(*), cut_, Js_(*)
-   end subroutine
-end interface
 real(8),allocatable :: G(:), Gl(:,:), bvec(:), tvec(:), cvec(:), cN(:), H(:), cb(:), Jl(:,:,:), Dblk(:,:), Jblk(:,:)
 integer(c_int) :: ish, jsh
 integer :: ip, di, dj, offi, offj, p, q, tid, ksh, offP, dk, mt
@@ -1573,6 +1498,26 @@ do ish = 0, nBases-1
 enddo
 end subroutine mdj_pairs_ready
 
+subroutine df_build_shell_tables()
+use MOL_info
+implicit none
+integer :: ish, ksh, t
+if (allocated(df_shell_ncgto)) deallocate(df_shell_ncgto, df_shell_offset)
+allocate(df_shell_ncgto(0:nBases+nBasesAux-1), df_shell_offset(0:nBases+nBasesAux-1))
+t = 0
+do ish = 0,nBases-1
+   df_shell_ncgto(ish) = cgto_engine(ish, basDF)
+   df_shell_offset(ish) = t
+   t = t + df_shell_ncgto(ish)
+enddo
+t = 0
+do ksh = nBases,nBases+nBasesAux-1
+   df_shell_ncgto(ksh) = cgto_engine(ksh, basDF)
+   df_shell_offset(ksh) = t
+   t = t + df_shell_ncgto(ksh)
+enddo
+end subroutine df_build_shell_tables
+
 module subroutine df_mdj_hess_b1(nConts_in, natoms_in, Ptot, own, nth, bvec, bx, ok)
 use MOL_info
 use omp_lib, only: omp_get_thread_num, omp_get_num_threads
@@ -1600,6 +1545,7 @@ if (8.0d0*(3.0d0*natoms_in + 4.0d0)*mdj_ghs*nth > gbmax*1.0d9) then
    ok = .false.
    return
 endif
+if (.not. allocated(df_shell_ncgto)) call df_build_shell_tables()
 maxdiag = maxval(aux_shell_bound)
 call mdj_pairs_ready(maxdiag)
 ldG = mdj_ghs

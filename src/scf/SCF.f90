@@ -8,7 +8,7 @@ subroutine SCFcycle(info,Emax,Pmax,itmax,iconv_out,econv_out,do_force,hi_reconve
 use MOL_info
 use mod_integrals, only: integrals_build_coulomb, integrals_set_accuracy, cosx_force_hi_grid, &
                          cosx_promote_md, near_singular_overlap, cosx_set_force_kscreen, &
-                         incr_since_full, incr_full_period, cosx_all_hi, cosx_all_hi_force, engine_use_df_j
+                         incr_since_full, incr_full_period, cosx_all_hi, cosx_all_hi_force, engine_use_df_j, cosx_tail_full
 use mod_exchange, only: HF_exchange_frac, exchange_build, cosx_enabled
 use mod_density_fitting, only: df_build_coulomb
 use mod_profile, only: prof_start, prof_stop
@@ -18,7 +18,8 @@ use mod_scf_history, only: scf_hist_reset, scf_hist_record
 use GRID_info, only: xcgrid_just_refined
 use mod_xc, only: xc_uses_vv10
 use mod_vv10, only: engine_vv10_nonself, vv10_just_activated, vv10_flush_on_switch
-use mod_soscf, only: soscf_reset, soscf_step, newton_cg_step
+use mod_soscf, only: soscf_reset, soscf_step, newton_cg_step, newton_forget
+use, intrinsic :: ieee_arithmetic, only: ieee_is_finite
     implicit none
 INCLUDE 'parameter.h'
     real(8)    :: Emax,Pmax
@@ -40,8 +41,15 @@ INCLUDE 'parameter.h'
     real(8) :: Enl_postscf
 
     integer    :: DIIS_MAX,diis_n
+    integer    :: damp_until
+    integer    :: fdamp_until
+    logical    :: fdamp_on, fdamp_hist
+    real(8)    :: fdamp_old
+    real(8),allocatable :: fd_Fa(:,:), fd_Fb(:,:)
+    real(8)    :: damp_old
     logical    :: hi_frozen, hi_rebase, fz_phase, hi_stage_done
     logical    :: newton_announced, newton_verified, jfull_done, jfull_sp
+    logical    :: newton_verify_on
     real(8),allocatable :: dFa_rj0(:,:), dFb_rj0(:,:)
     integer,parameter :: NEWTON_VERIFY_ITER = 20
     real(8)    :: Emax_eff, Pmax_eff, cosx_lo_pmax, e_noise_floor
@@ -59,7 +67,7 @@ INCLUDE 'parameter.h'
     real(4),allocatable :: diis_Pa(:,:),diis_Pb(:,:)
     real(4),allocatable :: diis_ea(:,:),diis_eb(:,:)
 
-    integer(8) :: wc1,wc2,wc6,wc_rate
+    integer(8) :: wc1,wc2,wc6,wc_rate,wc_f0,wc_f1
     logical :: soscf_enable, soscf_active, newton_enable
     integer :: newton_start_iter
     logical :: newton_auto
@@ -87,6 +95,9 @@ INCLUDE 'parameter.h'
     newton_env = ""
     call get_environment_variable("ENGINE_NEWTON", newton_env)
     newton_enable = (trim(newton_env) .eq. "1")
+    call get_environment_variable("ENGINE_NEWTON_VERIFY", newton_env)
+    newton_verify_on = (trim(newton_env) .eq. "1")
+    call get_environment_variable("ENGINE_NEWTON", newton_env)
     newton_grad_max = 5.0d-3
     newton_start_iter = 64
     newton_auto = .false.
@@ -104,6 +115,18 @@ INCLUDE 'parameter.h'
     call soscf_reset()
 
     diis_dbg_env = ""
+    damp_until = 0; damp_old = 0.5d0
+    call get_environment_variable("ENGINE_DAMP_UNTIL", diis_dbg_env)
+    if (len_trim(diis_dbg_env) .gt. 0) read(diis_dbg_env,*) damp_until
+    call get_environment_variable("ENGINE_DAMP_OLD", diis_dbg_env)
+    if (len_trim(diis_dbg_env) .gt. 0) read(diis_dbg_env,*) damp_old
+    fdamp_until = 3; fdamp_old = 0.7d0; fdamp_on = .false.; fdamp_hist = .true.
+    call get_environment_variable("ENGINE_FDAMP_HIST", diis_dbg_env)
+    if (trim(diis_dbg_env) .eq. "0") fdamp_hist = .false.
+    call get_environment_variable("ENGINE_FDAMP_UNTIL", diis_dbg_env)
+    if (len_trim(diis_dbg_env) .gt. 0) read(diis_dbg_env,*) fdamp_until
+    call get_environment_variable("ENGINE_FDAMP_OLD", diis_dbg_env)
+    if (len_trim(diis_dbg_env) .gt. 0) read(diis_dbg_env,*) fdamp_old
         diis_debug = (engine_verbose .ge. 2)
     DIIS_MAX = 10
     do i = 1, Natoms
@@ -121,6 +144,7 @@ INCLUDE 'parameter.h'
     fz_phase = .false.
     newton_announced = .false.
     newton_verified = .false.
+    call newton_forget(.true.)
     jfull_done = .false.
     hi_stage_done = .false.
     dE_fz = 0
@@ -157,6 +181,7 @@ INCLUDE 'parameter.h'
         diis_active = .false.
         if (xcgrid_just_refined .or. (vv10_just_activated .and. vv10_flush_on_switch)) then
            diis_n = 0
+           call newton_forget(.false.)
            if (diis_debug) print *,"RTDBG DIIS history flushed after XC grid promotion / VV10 activation"
         endif
         xcgrid_just_refined = .false.
@@ -169,7 +194,8 @@ INCLUDE 'parameter.h'
         endif
         if (.not. soscf_active .and. newton_start_iter .gt. 0 .and. iter .ge. newton_start_iter) then
            call prof_start("diag")
-           call newton_cg_step(C_a, C_b, eLev_a, eLev_b, n_alpha, n_beta, Prms, newton_grad_max, 0.3d0, 12, soscf_active)
+           call newton_cg_step(C_a, C_b, eLev_a, eLev_b, n_alpha, n_beta, Prms, newton_grad_max, 0.3d0, 12, soscf_active, &
+                               e_now=E)
            call prof_stop("diag")
            if (soscf_active) then
               diis_n = 0
@@ -199,7 +225,35 @@ INCLUDE 'parameter.h'
            endif
         endif
         if (.not. soscf_active) then
-           if (iter .gt. 1) then
+           fdamp_on = (fdamp_until .gt. 0 .and. iter .le. fdamp_until .and. .not. fz_phase)
+           if (fdamp_on .and. iter .gt. 1 .and. fdamp_hist) then
+              block
+                 real(8),allocatable :: Fa_raw(:,:), Fb_raw(:,:)
+                 allocate(Fa_raw(nconts,nconts), Fb_raw(nconts,nconts))
+                 Fa_raw = Fa; if (multi .ne. 1) Fb_raw = Fb
+                 call diis_extrapolate(nconts, multi, iter, Fa, Fb, Pa, Pb, S, X, &
+                                       DIIS_MAX, diis_n, diis_Fa, diis_Fb, diis_Pa, diis_Pb, &
+                                       diis_ea, diis_eb, diis_debug, diis_active)
+                 Fa = Fa_raw; if (multi .ne. 1) Fb = Fb_raw
+                 diis_active = .false.
+              end block
+           endif
+           if (fdamp_on) then
+              if (iter .eq. 1 .or. .not. allocated(fd_Fa)) then
+                 if (allocated(fd_Fa)) deallocate(fd_Fa, fd_Fb)
+                 allocate(fd_Fa(nconts,nconts), fd_Fb(nconts,nconts))
+                 fd_Fa = Fa; fd_Fb = Fa
+                 if (multi .ne. 1) fd_Fb = Fb
+              else
+                 Fa = (1.0d0-fdamp_old)*Fa + fdamp_old*fd_Fa
+                 fd_Fa = Fa
+                 if (multi .ne. 1) then
+                    Fb = (1.0d0-fdamp_old)*Fb + fdamp_old*fd_Fb
+                    fd_Fb = Fb
+                 endif
+              endif
+           endif
+           if (iter .gt. 1 .and. .not. fdamp_on) then
               call prof_start("diis_extrapolate")
               call diis_extrapolate(nconts, multi, iter, Fa, Fb, Pa, Pb, S, X, &
                                      DIIS_MAX, diis_n, diis_Fa, diis_Fb, diis_Pa, diis_Pb, &
@@ -224,9 +278,9 @@ INCLUDE 'parameter.h'
         call density_from_orbitals(C_a, n_alpha, Pa_n)
         if (multi .ne. 1) call density_from_orbitals(C_b, n_beta, Pb_n)
         call prof_stop("density_build")
-    if (.not. diis_active .and. .not. soscf_active .and. iter .gt. 1) then
-       Pa_n = Pa_n*0.5 + Pa*0.5
-       if (multi .ne. 1) Pb_n = Pb_n*0.5 + Pb*0.5
+    if (.not. soscf_active .and. .not. fdamp_on .and. iter .gt. 1 .and. (.not. diis_active .or. iter .le. damp_until)) then
+       Pa_n = Pa_n*(1.0d0-damp_old) + Pa*damp_old
+       if (multi .ne. 1) Pb_n = Pb_n*(1.0d0-damp_old) + Pb*damp_old
     endif
     allocate(Pa_old(nconts,nconts))
     if (multi .eq. 1) then
@@ -244,12 +298,38 @@ INCLUDE 'parameter.h'
     endif
     Fa = 0
     Fb = 0
+        if (engine_use_df_j .and. iter .gt. 1 .and. Prms .gt. 0.0d0 .and. Prms .lt. 1.0d2*Pmax) then
+           block
+              logical :: tail_sp
+              tail_sp = .false.
+              if (.not. tail_sp) incr_since_full = incr_full_period
+           end block
+        endif
+        block
+           logical, save :: tail_was = .false., tail_on = .false., tail_env_read = .false.
+           character(len=16) :: tail_env
+           integer :: tail_stat
+           if (.not. tail_env_read) then
+              call get_environment_variable("ENGINE_COSX_TAIL_FULL", tail_env, status=tail_stat)
+              if (tail_stat .eq. 0) tail_on = (trim(tail_env) .eq. '1')
+              tail_env_read = .true.
+           endif
+           if (iter .le. 1) tail_was = .false.
+           cosx_tail_full = tail_on .and. cosx_enabled .and. (iter .gt. 1 .and. Prms .gt. 0.0d0 .and. Prms .lt. 1.0d4*Pmax)
+           if (cosx_tail_full .and. .not. tail_was) then
+              diis_n = 0
+              call newton_forget(.false.)
+           endif
+           tail_was = cosx_tail_full
+        end block
+        call system_clock(wc_f0)
         if (multi .eq. 1) then
            call scf_build_fock(Pa_n, Pa_n, diis_debug, iter, Prms, Exc, E_n, dft_dt, do_force)
         else
            call scf_build_fock(Pa_n, Pb_n, diis_debug, iter, Prms, Exc, E_n, dft_dt, do_force)
         endif
         call mem_mark("SCF cycle after the Fock build", engine_verbose)
+        call system_clock(wc_f1)
         if (fz_phase) then
            Fa = Fa + dFa_fz
            if (multi .ne. 1) Fb = Fb + dFb_fz
@@ -313,6 +393,19 @@ INCLUDE 'parameter.h'
         endif
         if (iter .le. itmax) prms_h(iter) = Prms
         call system_clock(wc6)
+        if (.not. engine_quiet .and. engine_verbose .ge. 1) then
+           print '(A,F9.3,A,F9.3,A,F9.3,A)', " SCF cycle split: before the Fock build ", &
+                 real(wc_f0-wc1,8)/wc_rate, " s, Fock build ", &
+                 real(wc_f1-wc_f0,8)/wc_rate, " s, after ", &
+                 real(wc6-wc_f1,8)/wc_rate, " s"
+        endif
+        if (.not. ieee_is_finite(E_n + E_rep) .or. .not. ieee_is_finite(Prms)) then
+           write(*,'(/,A,I0,A)') ' ERROR [SCF]: the total energy is not finite at cycle ', iter, '.'
+           write(*,'(A,ES12.4,A,ES12.4,A,ES12.4)') '   E_n+E_rep = ', E_n+E_rep, '   Exc = ', Exc, '   density change = ', Prms
+           write(*,'(A)') '   A non-finite Coulomb (J), exchange (K) or XC matrix was built.'
+           call flush(6)
+           error stop 'SCF: non-finite total energy'
+        endif
         if (.not. engine_quiet) then
            write(*,"(I4,F16.9,4X,F20.9,4X,F16.9,F16.9,2X,F8.3,F8.3,F8.3)")  &
                   iter,Prms,(E_n+E_rep)-E,E_n+E_rep,Exc, &
@@ -339,7 +432,8 @@ INCLUDE 'parameter.h'
         e_noise_floor = 0.0d0
         Emax_eff = max(Emax_eff, e_noise_floor)
         if (econv_out.le.Emax_eff .and. Prms.le.Pmax_eff) then
-            if (.not. newton_verified .and. .not. soscf_active .and. newton_start_iter .ne. 0 .and. iter .ge. NEWTON_VERIFY_ITER &
+            if (newton_verify_on .and. .not. newton_verified .and. .not. soscf_active .and. newton_start_iter .ne. 0 &
+                .and. iter .ge. NEWTON_VERIFY_ITER &
                 .and. .not. fz_phase .and. .not. cosx_force_hi_grid) then
                newton_verified = .true.
                newton_start_iter = iter + 1
@@ -373,6 +467,7 @@ INCLUDE 'parameter.h'
                endif
                dFa_rj0 = dFa_rj0 + Fa
                dFb_rj0 = dFb_rj0 + Fb
+               call newton_forget(.false.)
                call diis_shift_history(nconts, multi, dFa_rj0, dFb_rj0, S, X, diis_n, DIIS_MAX, &
                                        diis_Fa, diis_Fb, diis_Pa, diis_Pb, diis_ea, diis_eb)
                deallocate(dFa_rj0, dFb_rj0)
@@ -392,6 +487,7 @@ INCLUDE 'parameter.h'
                fz_phase = .false.
                hi_stage_done = .true.
                cosx_force_hi_grid = .true.
+               call newton_forget(.false.)
                call cosx_set_force_kscreen(.true.)
                allocate(dFa_hi(nconts,nconts),dFb_hi(nconts,nconts))
                dFa_hi = -Fa
@@ -404,6 +500,7 @@ INCLUDE 'parameter.h'
                endif
                dFa_hi = dFa_hi + Fa
                dFb_hi = dFb_hi + Fb
+               call newton_forget(.false.)
                call diis_shift_history(nconts, multi, dFa_hi, dFb_hi, S, X, diis_n, DIIS_MAX, &
                                        diis_Fa, diis_Fb, diis_Pa, diis_Pb, diis_ea, diis_eb)
                deallocate(dFa_hi,dFb_hi,dFa_fz,dFb_fz)
@@ -421,6 +518,7 @@ INCLUDE 'parameter.h'
             endif
             if (cosx_enabled .and. .not. hi_stage_done .and. .not. cosx_force_hi_grid) then
                cosx_force_hi_grid = .true.
+               call newton_forget(.false.)
                if (engine_verbose .ge. 2) print '(A,L2)', ' COSX hi grid: SCF re-converged on it for the gradient:', &
                   (do_force .or. hi_reconverge) .and. hi_reconv
                if (do_force) call cosx_set_force_kscreen(.true.)
@@ -443,6 +541,7 @@ INCLUDE 'parameter.h'
                if (.not. hi_reconv) goto 7711
                if (do_force .or. hi_reconverge) then
                   if (hi_rebase) then
+                     call newton_forget(.false.)
                      call diis_shift_history(nconts, multi, dFa_hi, dFb_hi, S, X, diis_n, DIIS_MAX, &
                                              diis_Fa, diis_Fb, diis_Pa, diis_Pb, diis_ea, diis_eb)
                      if (hi_frozen) then
@@ -494,6 +593,20 @@ INCLUDE 'parameter.h'
                endif
             endif
             iconv = 1
+            if (soscf_active .or. newton_announced) then
+               block
+                  character(len=8) :: ecan
+                  call get_environment_variable("ENGINE_NO_CANON", ecan)
+                  if (trim(ecan) .ne. "1") then
+                     call canonicalize_spin(nconts, n_alpha, Fa, C_a, eLev_a)
+                     if (multi .eq. 1) then
+                        C_b = C_a ; eLev_b = eLev_a
+                     else
+                        call canonicalize_spin(nconts, n_beta, Fb, C_b, eLev_b)
+                     endif
+                  endif
+               end block
+            endif
             E = E_n+E_rep
             Pa = Pa_n
             if (multi .eq. 1) then
@@ -539,6 +652,41 @@ INCLUDE 'parameter.h'
     iconv_out = iconv
 
 end subroutine
+
+subroutine canonicalize_spin(nconts, nocc, F, C, e)
+implicit none
+integer,intent(in) :: nconts, nocc
+real(8),intent(in) :: F(nconts,nconts)
+real(8),intent(inout) :: C(nconts,nconts), e(nconts)
+real(8),allocatable :: FC(:,:), Fb(:,:), Cn(:,:), w(:), work(:)
+integer :: nv, info, lwork, blk, i0, nb
+real(8) :: wq(1)
+external :: dgemm, dsyev
+allocate(FC(nconts,nconts), Cn(nconts,nconts))
+do blk = 1,2
+   if (blk .eq. 1) then
+      i0 = 1 ; nb = nocc
+   else
+      i0 = nocc + 1 ; nb = nconts - nocc
+   endif
+   if (nb .le. 0) cycle
+   allocate(Fb(nb,nb), w(nb))
+   call dgemm('N','N',nconts,nb,nconts,1.0d0,F,nconts,C(1,i0),nconts,0.0d0,FC,nconts)
+   call dgemm('T','N',nb,nb,nconts,1.0d0,C(1,i0),nconts,FC,nconts,0.0d0,Fb,nb)
+   Fb = 0.5d0*(Fb + transpose(Fb))
+   call dsyev('V','U',nb,Fb,nb,w,wq,-1,info)
+   lwork = int(wq(1)) ; allocate(work(lwork))
+   call dsyev('V','U',nb,Fb,nb,w,work,lwork,info)
+   deallocate(work)
+   if (info .eq. 0) then
+      call dgemm('N','N',nconts,nb,nb,1.0d0,C(1,i0),nconts,Fb,nb,0.0d0,Cn,nconts)
+      C(:,i0:i0+nb-1) = Cn(:,1:nb)
+      e(i0:i0+nb-1) = w
+   endif
+   deallocate(Fb, w)
+enddo
+deallocate(FC, Cn)
+end subroutine canonicalize_spin
 
 subroutine density_from_orbitals(C, nocc, P)
 use MOL_info, only: nconts

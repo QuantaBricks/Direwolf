@@ -65,7 +65,7 @@ Order matches the actual signature. `n = ncenters`, `p = npc`.
 | `mem_cap_gb` | `real(8)` | in | soft memory budget in GB; `0.0` = auto-detect. Drives the STORE-vs-DIRECT decision for the 2e / DF tensors. |
 | `estimate_only` | `logical` | in | skip SCF and force entirely; return only `mem_grid_gb` / `mem_2e_gb` |
 | `n_threads` | `integer` | in | OpenMP thread count; `0` = leave `OMP_NUM_THREADS` / the runtime default alone |
-| `scf_conv_level` | `integer` | in | SCF convergence preset: `0` regular (dE 1e-6 / dRMS 1e-5), `1` fine (1e-8 / 1e-7), `2` tight (1e-9 / 1e-8). The `&molecule` namelist's `scf_conv = 'regular'/'fine'/'tight'` string maps onto this. |
+| `scf_conv_level` | `integer` | in | SCF convergence preset: `0` regular (dE 1e-6 / dRMS 1e-5), `1` fine (1e-8 / 1e-7), `2` tight (1e-9 / 1e-8). The `&molecule` namelist's `scf_conv = 'regular'/'fine'/'tight'` string maps onto this. A run with `calc_force = .true.` is raised to at least `fine`; so are `opt` (early steps may stay at `regular` until the gradient is below 1e-3), `freq`, `nmr`, `polar` and `tddft`. |
 | `basedir` | `character(*)` | in | directory to resolve `data/bases` etc. against; `''` = built-in default |
 
 ### Point charges (QM/MM)
@@ -164,7 +164,6 @@ back. What does not: the molecule, the method, the basis and the numerical thres
 | | `force_dense_allow` | `.false.`: the force stays on the SCF grid (an optimizer must differentiate the function it minimizes); default `.true.` |
 | | `cosx_force_loose` | COSX gradient at the energy K screen (early optimizer steps) |
 | Charges, COSMO-RS | `resp_charges` | RESP charges after the SCF |
-| | `cosmors_on`, `cosmors_file`, `cosmors_compound` | write the COSMO-RS `.cosmo` file (advanced tier) |
 | SCF report (out) | `scf_niter`, `scf_dP`, `scf_dE` | iterations, last density rms change and energy change |
 | | `e_hcore`, `e_coul`, `e_exx`, `e_xc`, `e_nuc`, `vv10_used`, `e_vv10` | the energy parts of the converged SCF (Ha) |
 | Reference | `uks` | unrestricted orbitals for a closed-shell molecule |
@@ -285,7 +284,7 @@ mass-weighted coordinates and written to `<base>.irc.xyz` (backward end ... TS .
 mode, imaginary-mode count), one `[IRCWALK forward|backward]` table per direction ending with `[IRCWALKEND]`,
 `[IRCRESULT]` (points, end energies, barriers, why each direction stopped; ends with `[IRCRESULTEND]`) and
 `[IRCFILES]`. With `corrector` (default on) each predictor point is followed by a corrector on a fitted surface. Stops: gradient (`max_force`), Mayer bond orders no longer changing (`bond_order_change`), the quadratic
-model's minimum, `max_points`, or a failure. Settings and examples: `examples/irc/README.md`.
+model's minimum, `max_points`, or a failure. Settings and examples: `examples/03_irc/README.md`.
 
 ---
 

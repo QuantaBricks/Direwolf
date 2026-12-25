@@ -6,7 +6,14 @@
 module mod_soscf
 implicit none
 private
-public :: soscf_reset, soscf_step, newton_cg_step
+public :: soscf_reset, soscf_step, newton_cg_step, newton_forget, newton_gave_up
+
+integer,parameter :: NW_MAX_REJECT = 3
+real(8),allocatable,save :: nw_C(:,:,:), nw_e(:,:)
+real(8),save :: nw_gn = 0.0d0, nw_trust = 1.0d30, nw_energy = 0.0d0, nw_xn = 0.0d0
+logical,save :: nw_have = .false.
+integer,save :: nw_reject = 0
+logical,save :: newton_gave_up = .false.
 
 integer,parameter :: SOSCF_MAX = 10
 type :: hist_t
@@ -18,6 +25,14 @@ end type hist_t
 type(hist_t),save :: H(2)
 
 contains
+
+subroutine newton_forget(all_too)
+logical,intent(in) :: all_too
+nw_have = .false.
+nw_reject = 0
+nw_trust = 1.0d30
+if (all_too) newton_gave_up = .false.
+end subroutine newton_forget
 
 subroutine soscf_reset()
 implicit none
@@ -212,7 +227,8 @@ deallocate(FC)
 
 end subroutine soscf_rotate
 
-subroutine newton_cg_step(C_a, C_b, eLev_a, eLev_b, na, nb, Prms, grad_max, trust, ncgmax, took_step, stab_mode, lam_out)
+subroutine newton_cg_step(C_a, C_b, eLev_a, eLev_b, na, nb, Prms, grad_max, trust, ncgmax, took_step, stab_mode, lam_out, &
+                          e_now)
 use MOL_info, only: Pa, Pb, Fa, Fb, nconts, Multi, engine_verbose
 use mod_exchange, only: cosx_enabled
 use mod_integrals, only: cosx_set_response_mode, cosx_incr_stash
@@ -223,6 +239,7 @@ real(8),intent(in) :: Prms, grad_max, trust
 logical,intent(out) :: took_step
 integer,intent(in),optional :: stab_mode
 real(8),intent(out),optional :: lam_out
+real(8),intent(in),optional :: e_now
 
 integer :: nsp, s, no(2), nv(2), nd(2), ndt, off(2), it, a, i
 real(8),allocatable :: F0(:,:,:), P0(:,:,:), Cs(:,:,:), Foo(:,:,:), Fvv(:,:,:)
@@ -237,8 +254,9 @@ real(8),allocatable :: kap(:,:)
 real(8) :: cgtol, stab_lam
 integer :: stab_nit
 character(len=32) :: cgenv
+logical :: rejected
 
-cgtol = 0.1d0
+cgtol = -1.0d0
 call get_environment_variable("ENGINE_NEWTON_CGTOL", cgenv)
 if (len_trim(cgenv) .gt. 0) read(cgenv,*) cgtol
 took_step = .false.
@@ -319,10 +337,40 @@ if (present(stab_mode)) then
 endif
 
 gn = sqrt(sum(g**2)/real(ndt,8))
+
+if (nw_have) then
+   nw_have = .false.
+   rejected = (gn .ge. nw_gn)
+   if (rejected .and. present(e_now)) rejected = (e_now - nw_energy .gt. -1.0d-8)
+   if (rejected) then
+      nw_reject = nw_reject + 1
+      nw_trust = 0.5d0*nw_xn
+      C_a = nw_C(:,:,1); C_b = nw_C(:,:,2); eLev_a = nw_e(:,1); eLev_b = nw_e(:,2)
+      if (nw_reject .ge. NW_MAX_REJECT) then
+         newton_gave_up = .true.
+         if (engine_verbose .ge. 1) print '(2X,A,ES10.3,A,ES10.3,A)', 'Newton-CG: the gradient did not go below ', &
+            nw_gn, ' (', gn, ' after the step); at the noise floor of the Fock build, Newton-CG stops'
+      else
+         if (engine_verbose .ge. 2) print '(2X,A,ES10.3,A,ES10.3,A,ES10.3)', 'Newton-CG step rejected: gradient ', &
+            nw_gn, ' -> ', gn, ', trust radius now ', nw_trust
+      endif
+      took_step = .true.
+      deallocate(F0,P0,Cs,Foo,Fvv,g,Mdiag)
+      return
+   endif
+   nw_reject = 0
+   nw_trust = 1.0d30
+endif
+if (newton_gave_up) then
+   deallocate(F0,P0,Cs,Foo,Fvv,g,Mdiag)
+   return
+endif
+
 if (gn .gt. grad_max .or. gn .lt. 1.0d-9) then
    deallocate(F0,P0,Cs,Foo,Fvv,g,Mdiag)
    return
 endif
+if (cgtol .lt. 0.0d0) cgtol = min(0.1d0, sqrt(gn))
 
 allocate(x(ndt), r(ndt), z(ndt), p(ndt), Ap(ndt))
 x = 0.0d0
@@ -331,7 +379,7 @@ z = r/Mdiag
 p = z
 rz = dot_product(r,z)
 rn = sqrt(dot_product(r,r))
-do it = 1,ncgmax
+do it = 1,max(ncgmax,30)
    call apply_A(p, Ap)
    pAp = dot_product(p,Ap)
    if (pAp .le. 1.0d-14*dot_product(p,p)) then
@@ -353,7 +401,22 @@ xn = sqrt(dot_product(x,x))
 if (engine_verbose .ge. 2) &
    print '(2X,A,ES10.3,A,I3,A,ES10.3,A,ES10.3,A,ES10.3)', 'Newton-CG step: gradient norm ',gn,'  CG iterations ',it, &
    '  residual ',sqrt(dot_product(r,r))/rn,'  step norm ',xn,'  -g.x ',-dot_product(g,x)
-if (xn .gt. trust) x = x*(trust/xn)
+if (xn .gt. min(trust, nw_trust)) then
+   x = x*(min(trust, nw_trust)/xn)
+   xn = min(trust, nw_trust)
+endif
+if (.not. allocated(nw_C)) then
+   allocate(nw_C(nconts,nconts,2), nw_e(nconts,2))
+else if (size(nw_C,1) .ne. nconts) then
+   deallocate(nw_C, nw_e)
+   allocate(nw_C(nconts,nconts,2), nw_e(nconts,2))
+endif
+nw_C(:,:,1) = C_a; nw_C(:,:,2) = C_b; nw_e(:,1) = eLev_a; nw_e(:,2) = eLev_b
+nw_gn = gn
+nw_energy = 0.0d0
+if (present(e_now)) nw_energy = e_now
+nw_xn = xn
+nw_have = .true.
 
 do s = 1,nsp
    allocate(kap(nv(s),no(s)))

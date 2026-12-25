@@ -12,6 +12,7 @@ public :: get_store_threshold_bytes
 public :: engine_mem_cap_bytes
 public :: get_process_memory_bytes
 public :: mem_mark, mem_window, mem_inv_add, mem_inv_report
+public :: stage_enter
 public :: engine_avail_at_start_bytes
 public :: release_free_memory
 
@@ -171,6 +172,17 @@ subroutine mem_mark(label, verbose)
           real(hwm,8)/1024.0d0**3, " GB", trim(gtxt)
     call flush(6)
 end subroutine mem_mark
+
+subroutine stage_enter(label)
+    implicit none
+    character(len=*),intent(in) :: label
+    integer(8),save :: c0 = -1
+    integer(8) :: c1, cr
+    call system_clock(c1, cr)
+    if (c0 .lt. 0) c0 = c1
+    print '(A,A,A,F10.2,A)', " [stage] ", label, "   wall ", real(c1-c0,8)/real(cr,8), " s"
+    call flush(6)
+end subroutine stage_enter
 
 subroutine mem_window(label, verbose)
     implicit none

@@ -402,7 +402,9 @@ module subroutine build_coulomb_direct(nConts, nbatch, Ptot, J, is_incremental)
     integer :: ijsh,klsh,si,sj,sk,sl,di,dj,dk,dl
     integer :: is,js,ks,ls,num,ii
     integer :: shls(4)
-    real(8),allocatable :: buf2e(:,:,:,:)
+    real(8),pointer :: buf2e(:,:,:,:)
+    real(8),allocatable,target :: buf1(:)
+    real(8) :: acc12,t12,p34
     real(8),allocatable :: J_local(:,:,:)
     integer :: m
     integer :: p,q,r,s,e1,e2,e3,e4
@@ -475,11 +477,12 @@ module subroutine build_coulomb_direct(nConts, nbatch, Ptot, J, is_incremental)
       if (tightness_stats) write(6,'(a,f8.4,a)') ' SERIAL2 (pq_min/max_shell): ',t1-t0,' s'
     end block
 
-    !$omp parallel default(shared) private(si,sj,di,dj,klsh,sk,sl,dk,dl,shls,buf2e) &
+    !$omp parallel default(shared) private(si,sj,di,dj,klsh,sk,sl,dk,dl,shls,buf2e,buf1,acc12,t12,p34) &
     !$omp&   private(is,js,ks,ls,p,q,r,s,e1,e2,e3,e4,val,a1,a2,a3,a4) &
     !$omp&   private(J_local,m) reduction(+:n_visit,n_cut_sw,n_cut_dn,n_call,n_tight)
     allocate(J_local(nConts,nConts,nbatch))
     J_local = 0.0d0
+    allocate(buf1(13**4))
     !$omp do schedule(static,1)
     do ijsh = 0, n_sig_pairs-1
        si = sig_pair_ishl(ijsh)
@@ -503,8 +506,8 @@ module subroutine build_coulomb_direct(nConts, nbatch, Ptot, J, is_incremental)
           dk = cgto_engine(sk, bas)
           dl = cgto_engine(sl, bas)
           shls(1) = si; shls(2) = sj; shls(3) = sk; shls(4) = sl
-          allocate(buf2e(di,dj,dk,dl))
-          call twoe_engine(buf2e, shls, atm, size(atm,2), bas, nBases, env, int2e_opt)
+          buf2e(1:di,1:dj,1:dk,1:dl) => buf1(1:di*dj*dk*dl)
+          call twoe_engine(buf1, shls, atm, size(atm,2), bas, nBases, env, int2e_opt)
 
           if (tightness_stats) then
              block
@@ -526,28 +529,28 @@ module subroutine build_coulomb_direct(nConts, nbatch, Ptot, J, is_incremental)
           if (norvec_is_identity .and. klsh .ne. ijsh &
               .and. is .gt. js+dj-1 .and. ks .gt. ls+dl-1 &
               .and. pq_max_shell(klsh) .lt. pq_min_shell(ijsh)) then
+             do m = 1,nbatch
              do p = 1,di
                 a1 = is+p
                 do q = 1,dj
                    a2 = js+q
+                   t12 = Ptot(a1,a2,m) + Ptot(a2,a1,m)
+                   acc12 = 0.0d0
                    do r = 1,dk
                       a3 = ks+r
                       do s = 1,dl
                          a4 = ls+s
                          val = buf2e(p,q,r,s)
-                         do m = 1,nbatch
-                         J_local(a1,a2,m) = J_local(a1,a2,m) + val*Ptot(a3,a4,m)
-                         J_local(a2,a1,m) = J_local(a2,a1,m) + val*Ptot(a3,a4,m)
-                         J_local(a1,a2,m) = J_local(a1,a2,m) + val*Ptot(a4,a3,m)
-                         J_local(a2,a1,m) = J_local(a2,a1,m) + val*Ptot(a4,a3,m)
-                         J_local(a3,a4,m) = J_local(a3,a4,m) + val*Ptot(a1,a2,m)
-                         J_local(a4,a3,m) = J_local(a4,a3,m) + val*Ptot(a1,a2,m)
-                         J_local(a3,a4,m) = J_local(a3,a4,m) + val*Ptot(a2,a1,m)
-                         J_local(a4,a3,m) = J_local(a4,a3,m) + val*Ptot(a2,a1,m)
-                         enddo
+                         p34 = Ptot(a3,a4,m) + Ptot(a4,a3,m)
+                         acc12 = acc12 + val*p34
+                         J_local(a3,a4,m) = J_local(a3,a4,m) + val*t12
+                         J_local(a4,a3,m) = J_local(a4,a3,m) + val*t12
                       enddo
                    enddo
+                   J_local(a1,a2,m) = J_local(a1,a2,m) + acc12
+                   J_local(a2,a1,m) = J_local(a2,a1,m) + acc12
                 enddo
+             enddo
              enddo
           else if (norvec_is_identity) then
              do p = 1,di
@@ -596,7 +599,6 @@ module subroutine build_coulomb_direct(nConts, nbatch, Ptot, J, is_incremental)
              enddo
           enddo
           endif
-          deallocate(buf2e)
        enddo
     enddo
     !$omp end do
@@ -611,6 +613,7 @@ module subroutine build_coulomb_direct(nConts, nbatch, Ptot, J, is_incremental)
        enddo
     end block
     deallocate(J_local)
+    deallocate(buf1)
     !$omp end parallel
     block
        character(len=8) :: stats_env

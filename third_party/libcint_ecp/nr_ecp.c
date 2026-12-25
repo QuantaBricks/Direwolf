@@ -28,6 +28,42 @@
 
 double CINTcommon_fac_sp(int);
 
+/* The ECP kernels call dgemm_ for very small products (a few columns, an inner dimension of a few
+ * primitives). Every BLAS call takes a lock in the BLAS memory allocator, and with all threads of the
+ * one-electron integral loop calling it that lock serializes the loop. Small products are done here;
+ * the others still go to BLAS. Same operation, only the order of the sums inside one entry differs. */
+static void ecp_dgemm(const char *ta, const char *tb, const int *pm, const int *pn, const int *pk,
+                      const double *palpha, const double *a, const int *plda,
+                      const double *b, const int *pldb,
+                      const double *pbeta, double *c, const int *pldc)
+{
+        const int m = *pm, n = *pn, k = *pk;
+        if ((long)m * n * k > 4096) {
+                dgemm_(ta, tb, pm, pn, pk, palpha, a, plda, b, pldb, pbeta, c, pldc);
+                return;
+        }
+        const int lda = *plda, ldb = *pldb, ldc = *pldc;
+        const double alpha = *palpha, beta = *pbeta;
+        const int at = (*ta == 'T' || *ta == 't');
+        const int bt = (*tb == 'T' || *tb == 't');
+        int i, j, l;
+        for (j = 0; j < n; j++) {
+                for (i = 0; i < m; i++) {
+                        double s = 0;
+                        for (l = 0; l < k; l++) {
+                                double av = at ? a[l + (long)i*lda] : a[i + (long)l*lda];
+                                double bv = bt ? b[j + (long)l*ldb] : b[l + (long)j*ldb];
+                                s += av * bv;
+                        }
+                        if (beta == 0) {
+                                c[i + (long)j*ldc] = alpha * s;
+                        } else {
+                                c[i + (long)j*ldc] = alpha * s + beta * c[i + (long)j*ldc];
+                        }
+                }
+        }
+}
+
 static double _sph_ine_tab[] = { // 400x24
 9.802640211919197e-01, 6.534919212092035e-03, 2.613937811451498e-05, 7.468346329123935e-08, 1.659625812043017e-10, 3.017493035919202e-13, 4.642287455711235e-16, 6.189706898282851e-19, 7.281999097680386e-22, 7.665254523625293e-25, 7.300236357712470e-28, 6.348027199385843e-31, 5.078418750076879e-34, 3.761789744992798e-37, 2.594336600846831e-40, 1.673764894480139e-43, 1.014402615043443e-46, 5.796584581226479e-50, 3.133288094277013e-53, 1.606814005366913e-56, 7.838115320992611e-60, 3.645634279400473e-63, 1.620281595519583e-66, 6.894814102547425e-70,
 9.423296940236874e-01, 1.884207224818979e-02, 2.260816141980705e-04, 1.937731683913445e-06, 1.291774150186003e-08, 7.045863444090539e-11, 3.251876940391953e-13, 1.300732413080320e-15, 4.590769115454675e-18, 1.449703482841226e-20, 4.141979079274455e-23, 1.080509516656789e-25, 2.593209009591830e-28, 5.762660193098549e-31, 1.192269748342981e-33, 2.307610747161589e-36, 4.195642826638227e-39, 7.192510565377163e-42, 1.166350154849031e-44, 1.794380813740386e-47, 2.625917780013486e-50, 3.664064504096460e-53, 4.885411023215048e-56, 6.236685174215352e-59,
@@ -4614,7 +4650,7 @@ static void transform_angj(double *jmm_angj, double *angj, int lj, int lc)
         for (i = 0; i < 3; i++) {
                 jmm = _angular_moment_matrix[lc] + i*dlc*dlc;
                 for (j = 0; j < lj1*nfj; j++) {
-                        dgemm_(&TRANS_N, &TRANS_N, &ljlc1, &dlc, &dlc,
+                        ecp_dgemm(&TRANS_N, &TRANS_N, &ljlc1, &dlc, &dlc,
                                &D1, angj+j*dlc*ljlc1, &ljlc1, jmm, &dlc,
                                &D0, jmm_angj+j*dlc*ljlc1, &ljlc1);
                 }
@@ -5186,7 +5222,7 @@ void type2_facs_rad(double *facs, int ish, int lc, double rca,
         const double D1 = 1;
         const char TRANS_N = 'N';
         const int m = nrs * lilc1;
-        dgemm_(&TRANS_N, &TRANS_N, &m, &nc, &np,
+        ecp_dgemm(&TRANS_N, &TRANS_N, &m, &nc, &np,
                &D1, buf, &m, ci, &np, &D0, facs, &m);
 }
 
@@ -5516,10 +5552,10 @@ int ECPtype2_cart(double *gctr, int *shls, int *ecpbas, int necpbas,
                 prad = rad_all + (ic*ncj+jc)*d3;
                 for (i = 0; i <= li; i++) {
                 for (j = 0; j <= lj; j++) {
-                        dgemm_(&TRANS_N, &TRANS_N, &ljlc1, &im, &lilc1,
+                        ecp_dgemm(&TRANS_N, &TRANS_N, &ljlc1, &im, &lilc1,
                                &D1, prad+(i+j)*d2, &ljlc1,
                                angi+i*nfi*dlc*lilc1, &lilc1, &D0, buf, &ljlc1);
-                        dgemm_(&TRANS_T, &TRANS_N, &nfi, &nfj, &mq,
+                        ecp_dgemm(&TRANS_T, &TRANS_N, &nfi, &nfj, &mq,
                                &common_fac, buf, &mq, angj+j*nfj*dlc*ljlc1, &mq,
                                &D1, gctr+jc*nfj*di+ic*nfi, &di);
                 } }
@@ -5754,16 +5790,16 @@ int ECPtype_so_cart(double *gctr, int *shls, int *ecpbas, int necpbas,
                 prad = rad_all + (ic*ncj+jc)*d3;
                 for (i = 0; i <= li; i++) {
                 for (j = 0; j <= lj; j++) {
-                        dgemm_(&TRANS_N, &TRANS_N, &ljlc1, &im, &lilc1,
+                        ecp_dgemm(&TRANS_N, &TRANS_N, &ljlc1, &im, &lilc1,
                                &D1, prad+(i+j)*d2, &ljlc1,
                                angi+i*nfi*dlc*lilc1, &lilc1, &D0, buf, &ljlc1);
-                        dgemm_(&TRANS_T, &TRANS_N, &nfi, &nfj, &mq,
+                        ecp_dgemm(&TRANS_T, &TRANS_N, &nfi, &nfj, &mq,
                                &common_fac, buf, &mq, jmm_angj       +j*nfj*dlc*ljlc1, &mq,
                                &D1, gctrx+jc*nfj*di+ic*nfi, &di);
-                        dgemm_(&TRANS_T, &TRANS_N, &nfi, &nfj, &mq,
+                        ecp_dgemm(&TRANS_T, &TRANS_N, &nfi, &nfj, &mq,
                                &common_fac, buf, &mq, jmm_angj+jfmq  +j*nfj*dlc*ljlc1, &mq,
                                &D1, gctry+jc*nfj*di+ic*nfi, &di);
-                        dgemm_(&TRANS_T, &TRANS_N, &nfi, &nfj, &mq,
+                        ecp_dgemm(&TRANS_T, &TRANS_N, &nfi, &nfj, &mq,
                                &common_fac, buf, &mq, jmm_angj+jfmq*2+j*nfj*dlc*ljlc1, &mq,
                                &D1, gctrz+jc*nfj*di+ic*nfi, &di);
                 } }

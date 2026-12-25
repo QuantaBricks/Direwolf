@@ -1,12 +1,13 @@
 # 3C Methods (Composite Methods)
 
-Three composite methods with fixed basis, dispersion, and corrections:
+Four composite methods with fixed basis, dispersion, and corrections:
 
 | Method | Functional | Basis | Dispersion | Correction |
 |--------|-----------|-------|-----------|-----------|
 | B97-3C | B97-3C | def2-mTZVP | D3(BJ) | SRB |
 | R2SCAN-3C | R2SCAN | def2-mTZVPP | D4 | gCP |
 | WB97X-3C | WB97X-V (no VV10) | vDZP | D4 | none |
+| B3LYP-3C | B3LYP (VWN-5 form) | def2-mSVP (H-Ar, K, Ca, Ga-Kr) | D3(BJ) with the three-body term | gCP |
 
 **Important**: Do NOT set `baselabel` or add `-D3`/`-D4` suffixes. The basis/dispersion/corrections are all baked into the method name.
 

@@ -28,6 +28,7 @@ logical,intent(in) :: need_force
 integer :: ib, nblocks, bstart, nb, g
 real(8) :: tw_a, tw_b, tw_c, tw_d
 real(8) :: tk(6), tk0, tk_tot(6)
+logical :: cosx_md
 logical :: kdev
 integer :: nthr_k
 real(8),allocatable :: sgn_b(:)
@@ -52,6 +53,8 @@ integer,pointer :: cosx_blkptr_p(:), cosx_blkidx_p(:)
 integer,pointer :: blkstart_p(:)
 real(8),allocatable :: D_pair_max(:,:)
 real(8),allocatable :: D_weighted_max(:)
+real(8),allocatable :: D_row(:)
+real(8) :: D_row_all, rsum
 real(8) :: pair_bound
 integer,allocatable :: ao2shell(:)
 integer :: nu, mu, ii
@@ -246,7 +249,7 @@ endif
 
 stage_changed = (stage_now .ne. cosx_stage_prev)
 do_incremental = cosx_incr_valid .and. (.not. stage_changed) .and. (cosx_stage_settle .eq. 0) &
-                  .and. (.not. cosx_no_incremental) .and. (.not. cosx_response_mode)
+                  .and. (.not. cosx_no_incremental) .and. (.not. cosx_response_mode) .and. (.not. cosx_tail_full)
 call cosx_note_rss('K build, entry')
 cosx_G_hi_valid = .false.
 is_full_hi_build = cosx_keep_g_cache .and. need_force .and. (.not. do_incremental) .and. (stage_now .eq. 3)
@@ -307,6 +310,17 @@ if (do_incremental) then
    enddo
    !$omp end parallel do
    deallocate(ao2shell)
+   allocate(D_row(0:nBases-1))
+   !$omp parallel do default(shared) private(si,mu,rsum) schedule(dynamic)
+   do si = 0,nBases-1
+      D_row(si) = 0.0d0
+      do mu = cosx_ao_offset(si)+1, cosx_ao_offset(si)+cosx_shell_dim(si)
+         rsum = sum(max(abs(Da_eff(:,mu)), abs(Db_eff(:,mu))))
+         D_row(si) = max(D_row(si), rsum)
+      enddo
+   enddo
+   !$omp end parallel do
+   D_row_all = maxval(D_row)
    allocate(D_weighted_max(0:nBases-1))
    !$omp parallel do default(shared) private(si) schedule(dynamic)
    do si = 0,nBases-1
@@ -348,6 +362,7 @@ call cosx_note_rss('K build, before the card set-up')
 tw_b = omp_get_wtime()
 kdev = .false.
 nthr_k = omp_get_max_threads()
+cosx_md = .false.
 call cosx_note_rss('K build, before the threads')
 !$omp parallel num_threads(nthr_k) default(shared) &
 !$omp&   private(ib,bstart,nb,g,si,sj,di,dj,i,j,ao_i,ao_j,shls1e,off_grids,nij,wij) &
@@ -399,7 +414,7 @@ do ib = 0,nblocks-1
          si = cosx_blkidx_p(kk)
          do sj_idx = cosx_ext_ptr_sym(si)+1, cosx_ext_ptr_sym(si+1)
             sj = cosx_ext_idx_sym(sj_idx)
-            if (D_pair_max(si,sj) .le. 0.0d0) cycle
+            if (max(D_row(si),D_row(sj)) .le. 0.0d0) cycle
             seg_ab = cosx_shell_cen(:,sj) - cosx_shell_cen(:,si)
             seg_len2 = sum(seg_ab*seg_ab)
             if (seg_len2 .gt. 0.0d0) then
@@ -416,11 +431,11 @@ do ib = 0,nblocks-1
                esp_eff = cosx_esp_bound(si,sj)
             endif
             esp_eff = esp_eff*(1.0d0 + abs(cosx_fuse_c))
-            local_D_max = max(local_D_max, esp_eff*D_pair_max(si,sj))
+            local_D_max = max(local_D_max, esp_eff*max(D_row(si),D_row(sj)))
          enddo
       enddo
-      local_D_max = max(local_D_max, cosx_ext_threshold*global_D_max*(1.0d0 + abs(cosx_fuse_c)))
-      block_bound = (cosx_Xblock_p(ib+1)**2) * dble(maxd) * local_D_max
+      local_D_max = max(local_D_max, cosx_ext_threshold*D_row_all*(1.0d0 + abs(cosx_fuse_c)))
+      block_bound = (cosx_Xblock_p(ib+1)**2) * local_D_max
       if (block_bound .lt. kscreen_use) then
          skip_local = skip_local + 1
          skip_pts_local = skip_pts_local + nb
@@ -573,10 +588,6 @@ do ib = 0,nblocks-1
             esp_eff = cosx_esp_bound(si,sj)
          endif
          esp_eff = esp_eff*(1.0d0 + abs(cosx_fuse_c))
-         if (do_incremental) then
-            pair_bound = x_block_max*esp_eff*D_pair_max(si,sj)
-            if (pair_bound .lt. kscreen_use) cycle
-         endif
          k_bound = x_block_max*esp_eff*max(F_gmax(si),F_gmax(sj))
          if (k_bound .lt. kscreen_use) cycle
          n_calls_local = n_calls_local + 1
@@ -650,7 +661,7 @@ do ib = 0,nblocks-1
             cycle
          endif
          call system_clock(dbg_t0)
-         call grids1e_engine_cached(buf, shls1e, atm, size(atm,2), bas, nBases, env_g, 0_8, int_cache)
+            call grids1e_engine_cached(buf, shls1e, atm, size(atm,2), bas, nBases, env_g, 0_8, int_cache)
          call system_clock(dbg_t1)
          dbg_tick_local = dbg_tick_local + (dbg_t1-dbg_t0)
          if (ktm_on) then
@@ -910,6 +921,7 @@ cosx_stage_prev = stage_now
 deallocate(Da_eff, Db_eff)
 if (allocated(D_pair_max)) deallocate(D_pair_max)
 if (allocated(D_weighted_max)) deallocate(D_weighted_max)
+if (allocated(D_row)) deallocate(D_row)
 call cosx_malloc_trim()
 if (engine_verbose .ge. 2) print '(A,F8.3)', " COSX K total (s):", omp_get_wtime() - tw_a
 

@@ -29,9 +29,15 @@ type(d4_model) :: disp
 class(damping_param),allocatable :: param
 type(error_type),allocatable :: error
 real(8) :: sigma_unused(3,3)
+logical :: is_r2scan3c
 
+is_r2scan3c = any(trim(functional) == [character(len=10) :: 'r2scan-3c', 'r2scan3c', 'r2scan_3c'])
 call new(mol, atomic_number, coor_bohr, charge=real(icharge,8))
-call new_d4_model(error, disp, mol)
+if (is_r2scan3c) then
+   call new_d4_model(error, disp, mol, ga=2.0d0, gc=1.0d0)
+else
+   call new_d4_model(error, disp, mol)
+endif
 if (allocated(error)) then
    print '(A,A)', " Warning: dftd4's D4 model setup failed for this geometry - ", &
          "dispersion correction skipped for this run."
@@ -40,7 +46,11 @@ if (allocated(error)) then
    return
 endif
 
-call get_rational_damping(trim(functional), param)
+if (is_r2scan3c) then
+   call get_rational_damping(trim(functional), param, s9=2.0d0)
+else
+   call get_rational_damping(trim(functional), param)
+endif
 if (.not. allocated(param)) then
    print '(A,A,A)', " Warning: dftd4 has no published fit for functional '", &
          trim(functional), "' - dispersion correction skipped for this run."

@@ -104,6 +104,7 @@ implicit none
 character(len=*),intent(in) :: auxname
 integer :: i,k,jsh,shidx,nGauss,offpoint,nEnvOld,ios,L,numShellAtom
 character(len=30) :: base_temp, basis_char
+character(len=64) :: aux_label
 character(len=200) :: bpath
 character(len=256) :: fline
 character(len=128),allocatable :: flines(:)
@@ -114,9 +115,20 @@ real(8) :: coeffs(50)
 real(8),external :: CINTgto_norm
 integer,allocatable :: nShellAtom(:)
 
-write(base_temp,"(I2.2,A1,A)") atoms(1)%charge, "-", auxname
+select case (trim(adjustl(auxname)))
+case ("def2/J","def2/j","def2-J","def2-j","def2J","def2j")
+   aux_label = "def2universaljfit"
+case ("def2/JK","def2/jk","def2-universal-JKFIT","def2-universal-jkfit","def2-JKFIT","def2-jkfit")
+   aux_label = "def2universaljkfit"
+case default
+   aux_label = trim(adjustl(auxname))
+end select
+write(base_temp,"(I2.2,A1,A)") atoms(1)%charge, "-", trim(aux_label)
 bpath = basis_file_for_label(base_temp)
-if (len_trim(bpath) == 0) stop "DF aux basis label not found in data/bases"
+if (len_trim(bpath) == 0) then
+   write(*,"(A)") " ERROR: DF aux basis label '"//trim(auxname)//"' not found in data/bases"
+   error stop 1
+endif
 open(unit=202, file=trim(bpath))
 nfl = 0
 do
@@ -137,7 +149,7 @@ allocate(nShellAtom(nAtoms))
 nBasesAux = 0
 nContsAux = 0
 do i = 1,nAtoms
-   write(base_temp,"(I2.2,A1,A)") atoms(i)%charge, "-", auxname
+   write(base_temp,"(I2.2,A1,A)") atoms(i)%charge, "-", trim(aux_label)
    if (elem_line(atoms(i)%charge) == 0) then
       do k = 1,nfl
          if (trim(adjustl(flines(k))) .eq. trim(base_temp)) then
@@ -145,7 +157,10 @@ do i = 1,nAtoms
             exit
          endif
       enddo
-      if (elem_line(atoms(i)%charge) == 0) stop "DF aux basis label not found in data/bases"
+      if (elem_line(atoms(i)%charge) == 0) then
+         write(*,"(A,I0,A)") " ERROR: DF aux basis has no block for element Z=", atoms(i)%charge, " in the requested label"
+         error stop 1
+      endif
    endif
    lp = elem_line(atoms(i)%charge) + 1
    numShellAtom = 0
@@ -186,7 +201,7 @@ envDF(1:nEnvOld) = env(1:nEnvOld)
 offpoint = nEnvOld
 shidx = nBases
 do i = 1,nAtoms
-   write(base_temp,"(I2.2,A1,A)") atoms(i)%charge, "-", auxname
+   write(base_temp,"(I2.2,A1,A)") atoms(i)%charge, "-", trim(aux_label)
    if (elem_line(atoms(i)%charge) == 0) then
       do k = 1,nfl
          if (trim(adjustl(flines(k))) .eq. trim(base_temp)) then
@@ -194,7 +209,10 @@ do i = 1,nAtoms
             exit
          endif
       enddo
-      if (elem_line(atoms(i)%charge) == 0) stop "DF aux basis label not found in data/bases"
+      if (elem_line(atoms(i)%charge) == 0) then
+         write(*,"(A,I0,A)") " ERROR: DF aux basis has no block for element Z=", atoms(i)%charge, " in the requested label"
+         error stop 1
+      endif
    endif
    lp = elem_line(atoms(i)%charge) + 1
    do jsh = 1,nShellAtom(i)

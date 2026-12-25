@@ -77,6 +77,8 @@ logical        :: chk_read, chk_write
 character(256) :: chk_file
 logical        :: molden_write, molden_read
 character(256) :: molden_file, molden_read_file
+character(8)   :: guess
+character(256) :: guess_file
 
 logical        :: resp_charges_on
 character(32)  :: cube
@@ -98,15 +100,16 @@ character(8)   :: convention
 
 integer,parameter :: UNSET_I = -999999
 real(8),parameter :: UNSET_R = -9.999d20
-integer :: prof_grid_cache
-integer :: prof_xc_shellpair, prof_xc_incr, prof_incremental_fock, prof_diis_window
-integer :: prof_force_df_direct, prof_force_df_store, prof_force_df_force_direct
-integer :: prof_vv10_radial, prof_vv10_angular
-real(8) :: prof_xc_pscreen, prof_level_shift
-character(16) :: prof_xc_grid_tier, prof_opt_hess
-integer :: prof_p86_vwn
-real(8) :: prof_vv10_rcut, prof_vv10_rhocut
-integer :: prof_cosx_hi_level, prof_cosx_md_level, prof_cosx_lo_level
+integer :: grid_cache
+integer :: xc_shellpair, xc_incr, incremental_fock, diis_window
+integer :: force_df_direct, force_df_store, force_df_force_direct
+integer :: vv10_radial, vv10_angular
+real(8) :: xc_pscreen, level_shift
+character(16) :: xc_grid_tier
+integer :: p86_vwn
+real(8) :: vv10_rcut, vv10_rhocut
+integer :: canonical
+integer :: cosx_hi_level, cosx_md_level, cosx_lo_level
 
 character(4096), allocatable :: lines(:)
 integer :: nlines, i, na, start, finish
@@ -127,7 +130,7 @@ end interface
 namelist /molecule/ ncenters, imult, icharge, functional, baselabel, ecplabel, basedir, unit, xyzfile, &
                      J, K, ri_aux_basis, polar_omega, tddft_nroots, tddft_robust, tddft_triplets, tddft_tda, &
                      tddft_eps_opt, uks, jcoupling, &
-                     spherical, harris_guess, calc_force, freq, vv10_nonself, &
+                     spherical, guess, guess_file, calc_force, freq, vv10_nonself, &
                      mem_cap_gb, estimate_only, n_threads, verbose, scf_conv, resp_charges_on, cube, tddft_cube, nics, &
                      jcoupling_terms, jcoupling_atoms, &
                      freq_temp, freq_pres, freq_conc, runtype, stability, newton_cg
@@ -139,22 +142,24 @@ namelist /opt/ opt_maxcyc, opt_conv, opt_trust, opt_coord, opt_restart, opt_writ
                 opt_gmax, opt_grms, opt_smax, opt_srms, opt_de, opt_fragment, fragment
 namelist /tddft/ tddft_nroots, tddft_robust, tddft_triplets, tddft_tda, tddft_eps_opt, &
                 tddft_cube, tddft_nto, tddft_nto_cube
+namelist /nmr/ jcoupling, jcoupling_terms, jcoupling_atoms, nics
 namelist /freq_blk/ freq_temp, freq_pres, &
                 freq_conc
 namelist /irc/ irc_direction, irc_step, irc_maxpoints, irc_hess_every, irc_gmax, irc_dbo, irc_corrector
 namelist /pointcharges/ npc, pc_q, pc_x, pc_y, pc_z
 namelist /checkpoint/ chk_read, chk_write, chk_file
 namelist /molden/ molden_write, molden_file, molden_read, molden_read_file
+namelist /output/ resp_charges_on, cube, molden_write, molden_file, molden_read, molden_read_file
 namelist /cosmo/ on, epsilon, radii_scale, avg_area, sigma_rav, &
                  cavity_type, rsolv, ks_nseg, ks_nface, sigma_profile_file, &
                  solvent, smd, convention
-namelist /professional/ prof_grid_cache, &
-                 prof_xc_shellpair, prof_xc_pscreen, prof_xc_incr, &
-                 prof_incremental_fock, prof_diis_window, &
-                 prof_force_df_direct, prof_force_df_store, prof_force_df_force_direct, &
-                 prof_vv10_radial, prof_vv10_angular, prof_vv10_rcut, prof_vv10_rhocut, &
-                 prof_cosx_hi_level, prof_cosx_md_level, prof_cosx_lo_level, &
-                 prof_xc_grid_tier, prof_level_shift, prof_opt_hess, prof_p86_vwn
+namelist /professional/ grid_cache, &
+                 xc_shellpair, xc_pscreen, xc_incr, &
+                 incremental_fock, diis_window, &
+                 force_df_direct, force_df_store, force_df_force_direct, &
+                 vv10_radial, vv10_angular, vv10_rcut, vv10_rhocut, &
+                 cosx_hi_level, cosx_md_level, cosx_lo_level, &
+                 xc_grid_tier, level_shift, p86_vwn, canonical
 
 call read_input_lines(infile, lines, nlines, MAXLINES)
 
@@ -171,7 +176,7 @@ unit = 'angstrom'; xyzfile = ''
 J = 'RI'; K = 'cosx'; ri_aux_basis = ''; polar_omega = ''; tddft_nroots = 0; tddft_robust = .false.
 tddft_triplets = .false. ; tddft_tda = .false. ; tddft_eps_opt = 1.78d0 ; uks = .false. ; jcoupling = .false. ; stability = -1
 newton_cg = -1
-spherical = .true.; harris_guess = .true.; calc_force = .true.; freq = .false.; vv10_nonself = .false.
+spherical = .true.; harris_guess = .true.; guess = ''; guess_file = ''; calc_force = .false.; freq = .false.; vv10_nonself = .false.
 mem_cap_gb = 0.0d0; estimate_only = .false.; n_threads = 0; verbose = 1; scf_conv = 'regular'
 runtype = 'energy'; opt_block = .false.
 opt_maxcyc = 100; opt_conv = 'normal'; opt_trust = 0.3d0; opt_coord = 'ric'; opt_restart = .true.
@@ -189,7 +194,7 @@ atomchg = 0; x = 0.0d0; y = 0.0d0; z = 0.0d0
 atom_basis = ''; atom_ecp = ''; atom_frozen = .false.
 npc = 0; pc_q = 0.0d0; pc_x = 0.0d0; pc_y = 0.0d0; pc_z = 0.0d0
 chk_read = .false.; chk_write = .false.; chk_file = ''
-molden_write = .false.; molden_file = ''
+molden_write = .true.; molden_file = ''
 molden_read = .false.; molden_read_file = ''
 resp_charges_on = .true.
 cube = ''; tddft_cube = ''; nics = ''; jcoupling_terms = 'all'; jcoupling_atoms = 'all'
@@ -200,14 +205,15 @@ sigma_profile_file = ''
 cavity_type = 'gepol'; rsolv = 0.0d0
 ks_nseg = 92; ks_nface = 1082
 solvent = ''; smd = .false.; convention = 'cosmo'
-prof_grid_cache = UNSET_I
-prof_xc_shellpair = UNSET_I; prof_xc_incr = UNSET_I; prof_incremental_fock = UNSET_I; prof_diis_window = UNSET_I
-prof_force_df_direct = UNSET_I; prof_force_df_store = UNSET_I; prof_force_df_force_direct = UNSET_I
-prof_vv10_radial = UNSET_I; prof_vv10_angular = UNSET_I
-prof_xc_pscreen = UNSET_R; prof_level_shift = UNSET_R
-prof_xc_grid_tier = ''; prof_opt_hess = ''; prof_p86_vwn = UNSET_I
-prof_vv10_rcut = UNSET_R; prof_vv10_rhocut = UNSET_R
-prof_cosx_hi_level = UNSET_I; prof_cosx_md_level = UNSET_I; prof_cosx_lo_level = UNSET_I
+grid_cache = UNSET_I
+xc_shellpair = UNSET_I; xc_incr = UNSET_I; incremental_fock = UNSET_I; diis_window = UNSET_I
+force_df_direct = UNSET_I; force_df_store = UNSET_I; force_df_force_direct = UNSET_I
+vv10_radial = UNSET_I; vv10_angular = UNSET_I
+xc_pscreen = UNSET_R; level_shift = UNSET_R
+xc_grid_tier = ''; p86_vwn = UNSET_I
+vv10_rcut = UNSET_R; vv10_rhocut = UNSET_R
+canonical = UNSET_I
+cosx_hi_level = UNSET_I; cosx_md_level = UNSET_I; cosx_lo_level = UNSET_I
 
 read(buf, nml=molecule)
 
@@ -263,6 +269,9 @@ if (found) then
    endif
 endif
 
+call find_namelist_block(lines, nlines, 'nmr', buf, start, finish, found)
+if (found) read(buf, nml=nmr)
+
 call find_namelist_block(lines, nlines, 'freq', buf, start, finish, found)
 freq_block = found
 if (found) then
@@ -307,6 +316,11 @@ if (trim(solvent) /= '') epsilon = cosmo_solvent_epsilon(trim(solvent))
 
 call find_namelist_block(lines, nlines, 'molden', buf, start, finish, found)
 if (found) read(buf, nml=molden)
+call find_namelist_block(lines, nlines, 'output', buf, start, finish, found)
+if (found) then
+   call rename_keys(buf, [character(len=24) :: 'write_molden'], [character(len=24) :: 'molden_write'])
+   read(buf, nml=output)
+endif
 if (molden_write .and. trim(molden_file) == '') molden_file = trim(make_outfile_name(infile))
 if (molden_write) then
    i = len_trim(molden_file)
@@ -315,37 +329,78 @@ if (molden_write) then
    endif
 endif
 
+block
+   integer :: ig, lb
+   logical :: guess_file_ok
+   do ig = 1, len_trim(guess)
+      if (guess(ig:ig) >= 'A' .and. guess(ig:ig) <= 'Z') guess(ig:ig) = achar(iachar(guess(ig:ig)) + 32)
+   enddo
+   select case (trim(guess))
+   case ('')
+   case ('harris')
+      harris_guess = .true.
+      molden_read = .false.
+   case ('gwh')
+      harris_guess = .false.
+      molden_read = .false.
+   case ('read')
+      molden_read = .true.
+      if (len_trim(guess_file) == 0) then
+         lb = len_trim(infile)
+         if (lb > 4) then
+            if (infile(lb-3:lb) == '.inp') lb = lb - 4
+         endif
+         guess_file = infile(1:lb)//'.molden'
+      endif
+      molden_read_file = guess_file
+      inquire(file=trim(guess_file), exist=guess_file_ok)
+      if (.not. guess_file_ok) then
+         print *, 'Error: guess = "read" but the file "', trim(guess_file), '" does not exist'
+         stop 1
+      endif
+   case default
+      print *, 'Error: guess = "', trim(guess), '" - expected harris, gwh or read'
+      stop 1
+   end select
+end block
+
 call find_namelist_block(lines, nlines, 'professional', buf, start, finish, found)
 if (found) read(buf, nml=professional)
-if (prof_grid_cache /= UNSET_I)         call setenv_int("ENGINE_GRID_CACHE", prof_grid_cache)
-if (prof_xc_shellpair /= UNSET_I)       call setenv_int("ENGINE_XC_SHELLPAIR", prof_xc_shellpair)
-if (prof_xc_pscreen /= UNSET_R)         call setenv_real("ENGINE_XC_PSCREEN", prof_xc_pscreen)
-if (prof_xc_incr /= UNSET_I)            call setenv_int("ENGINE_XC_INCR", prof_xc_incr)
-if (len_trim(prof_xc_grid_tier) > 0)    call setenv_str("ENGINE_XC_THEORY_TIER", prof_xc_grid_tier)
-if (prof_level_shift /= UNSET_R)        call setenv_real("ENGINE_LEVEL_SHIFT", prof_level_shift)
-if (len_trim(prof_opt_hess) > 0)        call setenv_str("ENGINE_OPT_HESS", prof_opt_hess)
-if (prof_p86_vwn /= UNSET_I)            call setenv_int("ENGINE_P86_VWN", prof_p86_vwn)
-if (prof_incremental_fock /= UNSET_I)   call setenv_int("ENGINE_INCREMENTAL_FOCK", prof_incremental_fock)
-if (prof_diis_window /= UNSET_I)        call setenv_int("ENGINE_DIIS_WINDOW", prof_diis_window)
-if (prof_force_df_direct /= UNSET_I)    call setenv_int("ENGINE_FORCE_DF_DIRECT", prof_force_df_direct)
-if (prof_force_df_store /= UNSET_I)     call setenv_int("ENGINE_FORCE_DF_STORE", prof_force_df_store)
-if (prof_force_df_force_direct /= UNSET_I) call setenv_int("ENGINE_FORCE_DF_FORCE_DIRECT", prof_force_df_force_direct)
-if (prof_vv10_radial /= UNSET_I)        call setenv_int("ENGINE_VV10_RADIAL", prof_vv10_radial)
-if (prof_vv10_angular /= UNSET_I)       call setenv_int("ENGINE_VV10_ANGULAR", prof_vv10_angular)
-if (prof_vv10_rcut /= UNSET_R)          call setenv_real("ENGINE_VV10_RCUT", prof_vv10_rcut)
-if (prof_vv10_rhocut /= UNSET_R)        call setenv_real("ENGINE_VV10_RHOCUT", prof_vv10_rhocut)
-if (prof_cosx_hi_level /= UNSET_I .and. prof_cosx_hi_level /= 2) then
-   call cosx_level_to_nrad_nsph(prof_cosx_hi_level, 18, 194, nrad, nsph)
+if (grid_cache /= UNSET_I)         call setenv_int("ENGINE_GRID_CACHE", grid_cache)
+if (xc_shellpair /= UNSET_I)       call setenv_int("ENGINE_XC_SHELLPAIR", xc_shellpair)
+if (xc_pscreen /= UNSET_R)         call setenv_real("ENGINE_XC_PSCREEN", xc_pscreen)
+if (xc_incr /= UNSET_I)            call setenv_int("ENGINE_XC_INCR", xc_incr)
+if (len_trim(xc_grid_tier) > 0)    call setenv_str("ENGINE_XC_THEORY_TIER", xc_grid_tier)
+if (level_shift /= UNSET_R)        call setenv_real("ENGINE_LEVEL_SHIFT", level_shift)
+if (p86_vwn /= UNSET_I)            call setenv_int("ENGINE_P86_VWN", p86_vwn)
+if (incremental_fock /= UNSET_I)   call setenv_int("ENGINE_INCREMENTAL_FOCK", incremental_fock)
+if (diis_window /= UNSET_I)        call setenv_int("ENGINE_DIIS_WINDOW", diis_window)
+if (force_df_direct /= UNSET_I)    call setenv_int("ENGINE_FORCE_DF_DIRECT", force_df_direct)
+if (force_df_store /= UNSET_I)     call setenv_int("ENGINE_FORCE_DF_STORE", force_df_store)
+if (force_df_force_direct /= UNSET_I) call setenv_int("ENGINE_FORCE_DF_FORCE_DIRECT", force_df_force_direct)
+if (vv10_radial /= UNSET_I)        call setenv_int("ENGINE_VV10_RADIAL", vv10_radial)
+if (vv10_angular /= UNSET_I)       call setenv_int("ENGINE_VV10_ANGULAR", vv10_angular)
+if (vv10_rcut /= UNSET_R)          call setenv_real("ENGINE_VV10_RCUT", vv10_rcut)
+if (vv10_rhocut /= UNSET_R)        call setenv_real("ENGINE_VV10_RHOCUT", vv10_rhocut)
+if (canonical /= UNSET_I) then
+   if (canonical == 0) then
+      call setenv_int("ENGINE_NO_CANON", 1)
+   else
+      call setenv_int("ENGINE_NO_CANON", 0)
+   endif
+endif
+if (cosx_hi_level /= UNSET_I .and. cosx_hi_level /= 2) then
+   call cosx_level_to_nrad_nsph(cosx_hi_level, 18, 194, nrad, nsph)
    call setenv_int("ENGINE_COSX_NRAD", nrad)
    call setenv_int("ENGINE_COSX_NSPH", nsph)
 endif
-if (prof_cosx_md_level /= UNSET_I .and. prof_cosx_md_level /= 2) then
-   call cosx_level_to_nrad_nsph(prof_cosx_md_level, 14, 110, nrad, nsph)
+if (cosx_md_level /= UNSET_I .and. cosx_md_level /= 2) then
+   call cosx_level_to_nrad_nsph(cosx_md_level, 14, 110, nrad, nsph)
    call setenv_int("ENGINE_COSX_NRAD_MD", nrad)
    call setenv_int("ENGINE_COSX_NSPH_MD", nsph)
 endif
-if (prof_cosx_lo_level /= UNSET_I .and. prof_cosx_lo_level /= 2) then
-   call cosx_level_to_nrad_nsph(prof_cosx_lo_level, 14, 50, nrad, nsph)
+if (cosx_lo_level /= UNSET_I .and. cosx_lo_level /= 2) then
+   call cosx_level_to_nrad_nsph(cosx_lo_level, 14, 50, nrad, nsph)
    call setenv_int("ENGINE_COSX_NRAD_LO", nrad)
    call setenv_int("ENGINE_COSX_NSPH_LO", nsph)
 endif
@@ -398,6 +453,7 @@ block
    enddo
    select case (trim(fu))
    case ('B973C');    spec%baselabel = 'mtzvp'
+   case ('B3LYP3C');  spec%baselabel = 'msvp'
    case ('R2SCAN3C'); spec%baselabel = 'mtzvpp'
    case ('WB97X3C');  spec%baselabel = 'vdzp'
    end select

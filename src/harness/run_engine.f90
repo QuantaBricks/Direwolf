@@ -24,6 +24,8 @@ implicit none
 type(engine_input_t) :: spec
 type(engine_options_t) :: opts
 
+character(len=64) :: build_str
+character(len=3) :: device_str
 integer,allocatable  :: atomchg_a(:)
 real(8),allocatable  :: coord_a(:,:)
 real(8),allocatable  :: force_out(:,:), MLcharge_out(:)
@@ -55,6 +57,8 @@ do i = 1, nargs
       if (nargs_eff <= 2) argv(nargs_eff) = a
    end block
 enddo
+build_str = trim(engine_git_version)
+device_str = 'cpu'
 if (nargs_eff >= 1) then
    infile = argv(1)
 else
@@ -83,7 +87,8 @@ block
          call set_output_path(trim(outfile))
          write(6,'(A)') '[HEADER]'
          write(6,'(A,A)') 'Direwolf version: ', engine_version
-         write(6,'(A,A)') 'Build: ', engine_git_version
+         write(6,'(A,A)') 'Build: ', trim(build_str)
+         write(6,'(A)') 'Copyright (c) 2026 QuantaBricks. All rights reserved.'
          out_unit = 6
       else
          open(unit=6, file='/dev/null', status='old', action='write')
@@ -130,10 +135,10 @@ block
       jsym(ja) = elem_to_name(spec%atomchg(ja))
       jxyz(:, ja) = [spec%x(ja), spec%y(ja), spec%z(ja)]
    enddo
-   call json_set_meta(trim(engine_version), trim(engine_git_version), trim(spec%functional), trim(spec%baselabel), &
+   call json_set_meta(trim(engine_version), trim(build_str), trim(spec%functional), trim(spec%baselabel), &
                       spec%icharge, spec%imult, &
                       trim(runtype_string(spec%opt_run, spec%freq, spec%polar, spec%irc_run, spec%nmr_run)), &
-                      jsym, spec%atomchg(1:spec%ncenters), jxyz)
+                      jsym, spec%atomchg(1:spec%ncenters), jxyz, device=trim(device_str))
    call json_set_geometry(jxyz)
    call json_flush()
 end block
@@ -190,7 +195,8 @@ if (spec%irc_run) then
    if (out_unit == 11) then
       open(unit=11, file=trim(outfile), status='replace', action='write')
       write(11, '(A,A)') 'Direwolf version     = ', engine_version
-      write(11, '(A,A)') 'Build                = ', engine_git_version
+      write(11, '(A,A)') 'Build                = ', trim(build_str)
+      write(11, '(A,A)') 'Device               = ', trim(device_str)
    endif
    call irc_run(spec, outfile, out_unit)
    call write_citations(spec, out_unit, bib_name(outfile))
@@ -206,7 +212,8 @@ if (spec%opt_run) then
    if (out_unit == 11) then
       open(unit=11, file=trim(outfile), status='replace', action='write')
       write(11, '(A,A)') 'Direwolf version     = ', engine_version
-      write(11, '(A,A)') 'Build                = ', engine_git_version
+      write(11, '(A,A)') 'Build                = ', trim(build_str)
+      write(11, '(A,A)') 'Device               = ', trim(device_str)
    endif
    call scan_or_opt_run(spec, outfile, out_unit)
    call write_citations(spec, out_unit, bib_name(outfile))
@@ -306,6 +313,7 @@ if (spec%tddft_nroots > 0) then
    if (.not. spec_td_state .and. .not. (spec%opt_run .or. spec%irc_run .or. spec%freq)) &
       spec%calc_force = .false.
 endif
+if (spec%calc_force) spec%scf_conv_level = max(spec%scf_conv_level, 1)
 opts%freq = spec%freq
 if (spec%chk_write) opts%chk_out = trim(spec%chk_file)
 if (spec%freq) then
@@ -313,7 +321,8 @@ if (spec%freq) then
    if (out_unit == 11) then
       open(unit=11, file=trim(outfile), status='replace', action='write')
       write(11, '(A,A)') 'Direwolf version     = ', engine_version
-      write(11, '(A,A)') 'Build                = ', engine_git_version
+      write(11, '(A,A)') 'Build                = ', trim(build_str)
+      write(11, '(A,A)') 'Device               = ', trim(device_str)
    endif
    opts%freq_unit = out_unit
    opts%freq_mult = spec%imult
@@ -377,7 +386,8 @@ if (spec%chk_write .and. iconv .eq. 1) call checkpoint_write(trim(spec%chk_file)
 if (out_unit == 11) then
    open(unit=11, file=trim(outfile), status='replace', action='write')
    write(11, '(A,A)')        'Direwolf version     = ', engine_version
-   write(11, '(A,A)')        'Build                = ', engine_git_version
+   write(11, '(A,A)')        'Build                = ', trim(build_str)
+   write(11, '(A,A)')        'Device               = ', trim(device_str)
 endif
 if (.not. spec%estimate_only) then
    call write_results_block(out_unit, spec%ncenters, energy_out, force_out, iconv, spec%calc_force, opts)

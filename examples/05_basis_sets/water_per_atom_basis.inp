@@ -1,0 +1,11 @@
+&molecule
+ functional = 'B3LYP'
+ baselabel  = 'def2svp'
+&end
+
+! the oxygen gets the larger basis, the hydrogens use baselabel
+&atoms
+O  0.000000  0.000000  0.117790  def2tzvp
+H  0.000000  0.755450 -0.471160
+H  0.000000 -0.755450 -0.471160
+&end
