@@ -1,0 +1,1611 @@
+
+<!doctype html>
+<html lang="en" class="no-js">
+  <head>
+    
+      <meta charset="utf-8">
+      <meta name="viewport" content="width=device-width,initial-scale=1">
+      
+      
+      
+      
+        <link rel="prev" href="../polarizability/">
+      
+      
+      
+        
+          <link rel="alternate" href="./" hreflang="en">
+        
+          <link rel="alternate" href="../../cn/topics/output_files/" hreflang="cn">
+        
+      
+      
+      <link rel="icon" href="../../assets/images/favicon.png">
+      <meta name="generator" content="mkdocs-1.6.1, mkdocs-material-9.7.7">
+    
+    
+      
+        <title>Output files: RESP charges, cube, Molden, checkpoints - Direwolf User Manual</title>
+      
+    
+    
+      <link rel="stylesheet" href="../../assets/stylesheets/main.ec1eaa64.min.css">
+      
+        
+        <link rel="stylesheet" href="../../assets/stylesheets/palette.ab4e12ef.min.css">
+      
+      
+
+
+    
+    
+      
+    
+    
+      
+        
+        
+        <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+        <link rel="stylesheet" href="https://fonts.googleapis.com/css?family=Roboto:300,300i,400,400i,700,700i%7CRoboto+Mono:400,400i,700,700i&display=fallback">
+        <style>:root{--md-text-font:"Roboto";--md-code-font:"Roboto Mono"}</style>
+      
+    
+    
+      <link rel="stylesheet" href="../../stylesheets/extra.css">
+    
+    <script>__md_scope=new URL("../..",location),__md_hash=e=>[...e].reduce(((e,_)=>(e<<5)-e+_.charCodeAt(0)),0),__md_get=(e,_=localStorage,t=__md_scope)=>JSON.parse(_.getItem(t.pathname+"."+e)),__md_set=(e,_,t=localStorage,a=__md_scope)=>{try{t.setItem(a.pathname+"."+e,JSON.stringify(_))}catch(e){}}</script>
+    
+      
+
+    
+    
+  </head>
+  
+  
+    
+    
+      
+    
+    
+    
+    
+    <body dir="ltr" data-md-color-scheme="default" data-md-color-primary="blue" data-md-color-accent="indigo">
+  
+    
+    <input class="md-toggle" data-md-toggle="drawer" type="checkbox" id="__drawer" autocomplete="off">
+    <input class="md-toggle" data-md-toggle="search" type="checkbox" id="__search" autocomplete="off">
+    <label class="md-overlay" for="__drawer"></label>
+    <div data-md-component="skip">
+      
+        
+        <a href="#output-files-resp-charges-cube-molden-checkpoints" class="md-skip">
+          Skip to content
+        </a>
+      
+    </div>
+    <div data-md-component="announce">
+      
+    </div>
+    
+    
+      
+
+  
+
+<header class="md-header md-header--shadow" data-md-component="header">
+  <nav class="md-header__inner md-grid" aria-label="Header">
+    <a href="../.." title="Direwolf User Manual" class="md-header__button md-logo" aria-label="Direwolf User Manual" data-md-component="logo">
+      
+  
+  <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M12 8a3 3 0 0 0 3-3 3 3 0 0 0-3-3 3 3 0 0 0-3 3 3 3 0 0 0 3 3m0 3.54C9.64 9.35 6.5 8 3 8v11c3.5 0 6.64 1.35 9 3.54 2.36-2.19 5.5-3.54 9-3.54V8c-3.5 0-6.64 1.35-9 3.54"/></svg>
+
+    </a>
+    <label class="md-header__button md-icon" for="__drawer">
+      
+      <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M3 6h18v2H3zm0 5h18v2H3zm0 5h18v2H3z"/></svg>
+    </label>
+    <div class="md-header__title" data-md-component="header-title">
+      <div class="md-header__ellipsis">
+        <div class="md-header__topic">
+          <span class="md-ellipsis">
+            Direwolf User Manual
+          </span>
+        </div>
+        <div class="md-header__topic" data-md-component="header-topic">
+          <span class="md-ellipsis">
+            
+              Output files: RESP charges, cube, Molden, checkpoints
+            
+          </span>
+        </div>
+      </div>
+    </div>
+    
+      
+        <form class="md-header__option" data-md-component="palette">
+  
+    
+    
+    
+    <input class="md-option" data-md-color-media="(prefers-color-scheme: light)" data-md-color-scheme="default" data-md-color-primary="blue" data-md-color-accent="indigo"  aria-hidden="true"  type="radio" name="__palette" id="__palette_0">
+    
+  
+    
+    
+    
+    <input class="md-option" data-md-color-media="(prefers-color-scheme: dark)" data-md-color-scheme="slate" data-md-color-primary="blue" data-md-color-accent="indigo"  aria-hidden="true"  type="radio" name="__palette" id="__palette_1">
+    
+  
+</form>
+      
+    
+    
+      <script>var palette=__md_get("__palette");if(palette&&palette.color){if("(prefers-color-scheme)"===palette.color.media){var media=matchMedia("(prefers-color-scheme: light)"),input=document.querySelector(media.matches?"[data-md-color-media='(prefers-color-scheme: light)']":"[data-md-color-media='(prefers-color-scheme: dark)']");palette.color.media=input.getAttribute("data-md-color-media"),palette.color.scheme=input.getAttribute("data-md-color-scheme"),palette.color.primary=input.getAttribute("data-md-color-primary"),palette.color.accent=input.getAttribute("data-md-color-accent")}for(var[key,value]of Object.entries(palette.color))document.body.setAttribute("data-md-color-"+key,value)}</script>
+    
+    
+      <div class="md-header__option">
+  <div class="md-select">
+    
+    <button class="md-header__button md-icon" aria-label="Select language">
+      <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="m12.87 15.07-2.54-2.51.03-.03A17.5 17.5 0 0 0 14.07 6H17V4h-7V2H8v2H1v2h11.17C11.5 7.92 10.44 9.75 9 11.35 8.07 10.32 7.3 9.19 6.69 8h-2c.73 1.63 1.73 3.17 2.98 4.56l-5.09 5.02L4 19l5-5 3.11 3.11zM18.5 10h-2L12 22h2l1.12-3h4.75L21 22h2zm-2.62 7 1.62-4.33L19.12 17z"/></svg>
+    </button>
+    <div class="md-select__inner">
+      <ul class="md-select__list">
+        
+          <li class="md-select__item">
+            <a href="./" hreflang="en" class="md-select__link">
+              English
+            </a>
+          </li>
+        
+          <li class="md-select__item">
+            <a href="../../cn/topics/output_files/" hreflang="cn" class="md-select__link">
+              中文
+            </a>
+          </li>
+        
+      </ul>
+    </div>
+  </div>
+</div>
+    
+    
+      
+      
+        <label class="md-header__button md-icon" for="__search">
+          
+          <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M9.5 3A6.5 6.5 0 0 1 16 9.5c0 1.61-.59 3.09-1.56 4.23l.27.27h.79l5 5-1.5 1.5-5-5v-.79l-.27-.27A6.52 6.52 0 0 1 9.5 16 6.5 6.5 0 0 1 3 9.5 6.5 6.5 0 0 1 9.5 3m0 2C7 5 5 7 5 9.5S7 14 9.5 14 14 12 14 9.5 12 5 9.5 5"/></svg>
+        </label>
+        <div class="md-search" data-md-component="search" role="dialog">
+  <label class="md-search__overlay" for="__search"></label>
+  <div class="md-search__inner" role="search">
+    <form class="md-search__form" name="search">
+      <input type="text" class="md-search__input" name="query" aria-label="Search" placeholder="Search" autocapitalize="off" autocorrect="off" autocomplete="off" spellcheck="false" data-md-component="search-query" required>
+      <label class="md-search__icon md-icon" for="__search">
+        
+        <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M9.5 3A6.5 6.5 0 0 1 16 9.5c0 1.61-.59 3.09-1.56 4.23l.27.27h.79l5 5-1.5 1.5-5-5v-.79l-.27-.27A6.52 6.52 0 0 1 9.5 16 6.5 6.5 0 0 1 3 9.5 6.5 6.5 0 0 1 9.5 3m0 2C7 5 5 7 5 9.5S7 14 9.5 14 14 12 14 9.5 12 5 9.5 5"/></svg>
+        
+        <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M20 11v2H8l5.5 5.5-1.42 1.42L4.16 12l7.92-7.92L13.5 5.5 8 11z"/></svg>
+      </label>
+      <nav class="md-search__options" aria-label="Search">
+        
+        <button type="reset" class="md-search__icon md-icon" title="Clear" aria-label="Clear" tabindex="-1">
+          
+          <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M19 6.41 17.59 5 12 10.59 6.41 5 5 6.41 10.59 12 5 17.59 6.41 19 12 13.41 17.59 19 19 17.59 13.41 12z"/></svg>
+        </button>
+      </nav>
+      
+    </form>
+    <div class="md-search__output">
+      <div class="md-search__scrollwrap" tabindex="0" data-md-scrollfix>
+        <div class="md-search-result" data-md-component="search-result">
+          <div class="md-search-result__meta">
+            Initializing search
+          </div>
+          <ol class="md-search-result__list" role="presentation"></ol>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+      
+    
+    
+  </nav>
+  
+</header>
+    
+    <div class="md-container" data-md-component="container">
+      
+      
+        
+          
+        
+      
+      <main class="md-main" data-md-component="main">
+        <div class="md-main__inner md-grid">
+          
+            
+              
+              <div class="md-sidebar md-sidebar--primary" data-md-component="sidebar" data-md-type="navigation" >
+                <div class="md-sidebar__scrollwrap">
+                  <div class="md-sidebar__inner">
+                    
+
+
+
+<nav class="md-nav md-nav--primary" aria-label="Navigation" data-md-level="0">
+  <label class="md-nav__title" for="__drawer">
+    <a href="../.." title="Direwolf User Manual" class="md-nav__button md-logo" aria-label="Direwolf User Manual" data-md-component="logo">
+      
+  
+  <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M12 8a3 3 0 0 0 3-3 3 3 0 0 0-3-3 3 3 0 0 0-3 3 3 3 0 0 0 3 3m0 3.54C9.64 9.35 6.5 8 3 8v11c3.5 0 6.64 1.35 9 3.54 2.36-2.19 5.5-3.54 9-3.54V8c-3.5 0-6.64 1.35-9 3.54"/></svg>
+
+    </a>
+    Direwolf User Manual
+  </label>
+  
+  <ul class="md-nav__list" data-md-scrollfix>
+    
+      
+      
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../.." class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Home
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../contents/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Contents
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../install/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Installation
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../citation/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Citation
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    
+    
+    
+    
+      
+        
+        
+      
+    
+    
+    <li class="md-nav__item md-nav__item--section md-nav__item--nested">
+      
+        
+        
+          
+        
+        <input class="md-nav__toggle md-toggle md-toggle--indeterminate" type="checkbox" id="__nav_5" >
+        
+          
+          <label class="md-nav__link" for="__nav_5" id="__nav_5_label" tabindex="">
+            
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Examples
+  
+
+    
+  </span>
+  
+  
+
+            <span class="md-nav__icon md-icon"></span>
+          </label>
+        
+        <nav class="md-nav" data-md-level="1" aria-labelledby="__nav_5_label" aria-expanded="false">
+          <label class="md-nav__title" for="__nav_5">
+            <span class="md-nav__icon md-icon"></span>
+            
+  
+    Examples
+  
+
+          </label>
+          <ul class="md-nav__list" data-md-scrollfix>
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../examples/01_energy/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Energy calculation
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../examples/02_opt/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Geometry optimization (OPT)
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../examples/03_transition_state/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Transition-state search
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../examples/04_excited_states/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Excited-state calculations
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../examples/05_freq_thermo/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Frequencies and thermochemistry
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../examples/06_nmr/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    NMR calculations
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+          </ul>
+        </nav>
+      
+    </li>
+  
+
+    
+      
+      
+  
+  
+    
+  
+  
+  
+    
+    
+    
+    
+      
+        
+        
+      
+    
+    
+    <li class="md-nav__item md-nav__item--active md-nav__item--section md-nav__item--nested">
+      
+        
+        
+        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_6" checked>
+        
+          
+          <label class="md-nav__link" for="__nav_6" id="__nav_6_label" tabindex="">
+            
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Topics
+  
+
+    
+  </span>
+  
+  
+
+            <span class="md-nav__icon md-icon"></span>
+          </label>
+        
+        <nav class="md-nav" data-md-level="1" aria-labelledby="__nav_6_label" aria-expanded="true">
+          <label class="md-nav__title" for="__nav_6">
+            <span class="md-nav__icon md-icon"></span>
+            
+  
+    Topics
+  
+
+          </label>
+          <ul class="md-nav__list" data-md-scrollfix>
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../input_files/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Input file format
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../options/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Input option reference
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../basis_sets/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Basis sets
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../functionals/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Functionals and accuracy
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../composite_3c/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Composite methods (-3c)
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../scf_and_guess/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    SCF: convergence, initial guess, and stability
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../solvation/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Calculations in solvent
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../ecp/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Heavy-element molecules (pseudopotentials)
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../irc/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Reaction path (IRC)
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../polarizability/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Polarizability
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+    
+  
+  
+  
+    <li class="md-nav__item md-nav__item--active">
+      
+      <input class="md-nav__toggle md-toggle" type="checkbox" id="__toc">
+      
+      
+        
+      
+      
+        <label class="md-nav__link md-nav__link--active" for="__toc">
+          
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Output files: RESP charges, cube, Molden, checkpoints
+  
+
+    
+  </span>
+  
+  
+
+          <span class="md-nav__icon md-icon"></span>
+        </label>
+      
+      <a href="./" class="md-nav__link md-nav__link--active">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Output files: RESP charges, cube, Molden, checkpoints
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+      
+        
+
+<nav class="md-nav md-nav--secondary" aria-label="Table of contents">
+  
+  
+  
+    
+  
+  
+    <label class="md-nav__title" for="__toc">
+      <span class="md-nav__icon md-icon"></span>
+      Table of contents
+    </label>
+    <ul class="md-nav__list" data-md-component="toc" data-md-scrollfix>
+      
+        <li class="md-nav__item">
+  <a href="#what-it-does" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        What it does
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#most-common-output-resp-charges" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Most common: output RESP charges
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#options" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Options
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#what-you-get" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        What you get
+      
+    </span>
+  </a>
+  
+    <nav class="md-nav" aria-label="What you get">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#resp-charges" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        RESP charges
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#cube-files" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Cube files
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#molden-file" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Molden file
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#checkpoints" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Checkpoints
+      
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#limitations" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Limitations
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#examples-in-this-chapter" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Examples in this chapter
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#when-a-run-stops-with-an-error" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        When a run stops with an error
+      
+    </span>
+  </a>
+  
+</li>
+      
+    </ul>
+  
+</nav>
+      
+    </li>
+  
+
+              
+            
+          </ul>
+        </nav>
+      
+    </li>
+  
+
+    
+  </ul>
+</nav>
+                  </div>
+                </div>
+              </div>
+            
+            
+              
+              <div class="md-sidebar md-sidebar--secondary" data-md-component="sidebar" data-md-type="toc" >
+                <div class="md-sidebar__scrollwrap">
+                  <div class="md-sidebar__inner">
+                    
+
+<nav class="md-nav md-nav--secondary" aria-label="Table of contents">
+  
+  
+  
+    
+  
+  
+    <label class="md-nav__title" for="__toc">
+      <span class="md-nav__icon md-icon"></span>
+      Table of contents
+    </label>
+    <ul class="md-nav__list" data-md-component="toc" data-md-scrollfix>
+      
+        <li class="md-nav__item">
+  <a href="#what-it-does" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        What it does
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#most-common-output-resp-charges" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Most common: output RESP charges
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#options" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Options
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#what-you-get" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        What you get
+      
+    </span>
+  </a>
+  
+    <nav class="md-nav" aria-label="What you get">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#resp-charges" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        RESP charges
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#cube-files" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Cube files
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#molden-file" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Molden file
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#checkpoints" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Checkpoints
+      
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#limitations" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Limitations
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#examples-in-this-chapter" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Examples in this chapter
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#when-a-run-stops-with-an-error" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        When a run stops with an error
+      
+    </span>
+  </a>
+  
+</li>
+      
+    </ul>
+  
+</nav>
+                  </div>
+                </div>
+              </div>
+            
+          
+          
+            <div class="md-content" data-md-component="content">
+              
+              <article class="md-content__inner md-typeset">
+                
+                  
+
+
+
+<h1 id="output-files-resp-charges-cube-molden-checkpoints">Output files: RESP charges, cube, Molden, checkpoints<a class="headerlink" href="#output-files-resp-charges-cube-molden-checkpoints" title="Permanent link">&para;</a></h1>
+<h2 id="what-it-does">What it does<a class="headerlink" href="#what-it-does" title="Permanent link">&para;</a></h2>
+<p>Write RESP charges and a Molden orbital file by default, write electron-density and electrostatic-potential cube files when requested, and save and read checkpoints for restarting.</p>
+<h2 id="most-common-output-resp-charges">Most common: output RESP charges<a class="headerlink" href="#most-common-output-resp-charges" title="Permanent link">&para;</a></h2>
+<div class="highlight"><pre><span></span><code>&amp;molecule
+ functional = &#39;PBE0&#39;
+ baselabel  = &#39;def2-svp&#39;
+&amp;end
+
+&amp;atoms
+O    0.0000    0.0000    0.1173
+H    0.0000    0.7572   -0.4692
+H    0.0000   -0.7572   -0.4692
+&amp;end
+</code></pre></div>
+<p>(<code>examples/13_output_files/water_resp.inp</code>)</p>
+<p>RESP charges are on by default; no option is needed.</p>
+<h2 id="options">Options<a class="headerlink" href="#options" title="Permanent link">&para;</a></h2>
+<p><code>&amp;output</code> block:</p>
+<table>
+<thead>
+<tr>
+<th>Option</th>
+<th>Default</th>
+<th>Purpose</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>resp_charges_on</code></td>
+<td>on</td>
+<td>fit and output RESP charges, adding a <code>RESP_q</code> column to the atom table; write <code>.false.</code> to skip</td>
+</tr>
+<tr>
+<td><code>cube</code></td>
+<td>off when omitted</td>
+<td>write cube files; this chapter writes <code>'den, esp'</code> to get both density and electrostatic potential</td>
+</tr>
+<tr>
+<td><code>write_molden</code></td>
+<td>on</td>
+<td>write a Molden orbital file; write <code>.false.</code> to skip</td>
+</tr>
+<tr>
+<td><code>molden_file</code></td>
+<td>input file prefix plus <code>.molden</code></td>
+<td>name of the Molden file</td>
+</tr>
+</tbody>
+</table>
+<p>Write both density and electrostatic-potential cubes, and turn off RESP charges and the Molden file:</p>
+<div class="highlight"><pre><span></span><code>&amp;output
+ cube           = &#39;den, esp&#39;
+ resp_charges_on = .false.
+ write_molden   = .false.
+&amp;end
+</code></pre></div>
+<p>(<code>examples/13_output_files/water_cube.inp</code>)</p>
+<p>Change the Molden file name:</p>
+<div class="highlight"><pre><span></span><code>&amp;output
+ molden_file = &#39;water_orbitals.molden&#39;
+&amp;end
+</code></pre></div>
+<p>(<code>examples/13_output_files/water_molden.inp</code>)</p>
+<p><code>&amp;checkpoint</code> block:</p>
+<table>
+<thead>
+<tr>
+<th>Option</th>
+<th>Default</th>
+<th>Purpose</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>chk_read</code></td>
+<td>off</td>
+<td>read the density matrix from <code>chk_file</code> as the SCF initial guess</td>
+</tr>
+<tr>
+<td><code>chk_write</code></td>
+<td>off</td>
+<td>write the density matrix to <code>chk_file</code> after SCF converges</td>
+</tr>
+<tr>
+<td><code>chk_file</code></td>
+<td>—</td>
+<td>checkpoint file name</td>
+</tr>
+</tbody>
+</table>
+<p>Write a checkpoint:</p>
+<div class="highlight"><pre><span></span><code>&amp;checkpoint
+ chk_write = .true.
+ chk_file = &#39;water.chk&#39;
+&amp;end
+</code></pre></div>
+<p>(<code>examples/13_output_files/water_chkwrite.inp</code>)</p>
+<p>Read a checkpoint:</p>
+<div class="highlight"><pre><span></span><code>&amp;checkpoint
+ chk_read = .true.
+ chk_file = &#39;water.chk&#39;
+&amp;end
+</code></pre></div>
+<p>(<code>examples/13_output_files/water_chkread.inp</code>)</p>
+<p>Run <code>water_chkwrite.inp</code> first to create <code>water.chk</code>, then run <code>water_chkread.inp</code>.</p>
+<h2 id="what-you-get">What you get<a class="headerlink" href="#what-you-get" title="Permanent link">&para;</a></h2>
+<p>Every run writes <code>&lt;name&gt;.out</code>, plus <code>&lt;name&gt;.json</code> (machine-readable results) and <code>&lt;name&gt;.bib</code> (citation information).</p>
+<h3 id="resp-charges">RESP charges<a class="headerlink" href="#resp-charges" title="Permanent link">&para;</a></h3>
+<p>The default atom table in <code>[RESULTS]</code> has one extra column, <code>RESP_q</code>:</p>
+<div class="highlight"><pre><span></span><code>  Atom    Z  Mulliken_q    Lowdin_q      RESP_q
+       1    8   -0.305362   -0.143682   -0.728047
+       2    1    0.152681    0.071841    0.364024
+       3    1    0.152681    0.071841    0.364024
+</code></pre></div>
+<p>This is a two-stage RESP fit. Before <code>[RESULTS]</code> the output also prints a summary such as the number of fit grid points. With <code>resp_charges_on = .false.</code> the atom table has only the two columns <code>Mulliken_q</code> and <code>Lowdin_q</code>.</p>
+<h3 id="cube-files">Cube files<a class="headerlink" href="#cube-files" title="Permanent link">&para;</a></h3>
+<p><code>cube = 'den, esp'</code> writes two cube files:</p>
+<ul>
+<li><code>&lt;name&gt;.den.cube</code>: electron density, in e/bohr³;</li>
+<li><code>&lt;name&gt;.esp.cube</code>: electrostatic potential, in Eh/e.</li>
+</ul>
+<p>Messages in the output:</p>
+<div class="highlight"><pre><span></span><code>  cube file written: water_cube.den.cube, 301950 points, spacing 0.200 bohr
+</code></pre></div>
+<div class="highlight"><pre><span></span><code>  cube potential from the RI-J fitted density; against the exact density at 512 grid points:
+  max |dV|  2.60E-03 rms  8.94E-04 Eh/e
+</code></pre></div>
+<div class="highlight"><pre><span></span><code>  cube file written: water_cube.esp.cube, 301950 points, spacing 0.200 bohr
+</code></pre></div>
+<p>With the default RI-J enabled, <code>esp</code> uses the fitted density for the potential, and the output prints the maximum and RMS difference from the exact-density potential over 512 points. The start of a cube file gives the grid and units:</p>
+<div class="highlight"><pre><span></span><code>Direwolf cube: electron density (e/bohr^3)
+grid 301950 points: 75 61 66 spacing  0.200 bohr
+</code></pre></div>
+<div class="highlight"><pre><span></span><code>Direwolf cube: electrostatic potential (Eh/e)
+</code></pre></div>
+<p>The grid box extends 6 bohr beyond the molecule, with default spacing 0.2 bohr. For larger molecules the spacing is coarsened automatically, with a cap of about 3×10⁶ points.</p>
+<h3 id="molden-file">Molden file<a class="headerlink" href="#molden-file" title="Permanent link">&para;</a></h3>
+<p>A Molden file is written by default with the name <code>&lt;name&gt;.molden</code>. <code>molden_file</code> changes the path; the example writes <code>water_orbitals.molden</code>. The file begins:</p>
+<div class="highlight"><pre><span></span><code>[Molden Format]
+[Atoms] AU
+O     1    8        0.0000000000        0.0000000000        0.0000000000
+</code></pre></div>
+<p>It contains the basis set in <code>[GTO]</code> and the orbitals in <code>[MO]</code>, and can be opened in any molecular viewer that supports Molden format. Writing <code>write_molden = .false.</code> prevents this file from being written.</p>
+<h3 id="checkpoints">Checkpoints<a class="headerlink" href="#checkpoints" title="Permanent link">&para;</a></h3>
+<p><code>chk_write = .true.</code> writes the converged density matrix to <code>chk_file</code>. A later run reads the same file as its initial guess with <code>chk_read = .true.</code>. The reading run has an extra line at the start of <code>[SCF]</code>:</p>
+<div class="highlight"><pre><span></span><code>[SCF]
+  Checkpoint-file warm-start initial guess
+</code></pre></div>
+<p>This example starts at the converged energy from cycle 1:</p>
+<div class="highlight"><pre><span></span><code>  Convergence: dE=-2.842E-14 Hartree, dP= 2.084E-08
+  SCF converged
+</code></pre></div>
+<p>Reading a checkpoint only changes the initial guess; SCF still runs as usual. Checkpoints store the density matrix, not orbitals.</p>
+<h2 id="limitations">Limitations<a class="headerlink" href="#limitations" title="Permanent link">&para;</a></h2>
+<ul>
+<li>A checkpoint file is an unformatted binary density matrix. If the basis set or molecule changes so the dimensions do not match, the program falls back to the default guess without an error. A missing <code>chk_file</code> also falls back to the default guess without an error.</li>
+<li><code>write_molden = .false.</code> suppresses the Molden file; writing <code>molden_file</code> then produces no file.</li>
+<li><code>cube</code> writes the converged wavefunction cube in a single-point run; in an optimization or IRC it writes the cube of the last step.</li>
+<li>For atoms with an ECP, the <code>den</code> and <code>esp</code> nuclei use effective charges only, and the density contains only valence electrons.</li>
+</ul>
+<h2 id="examples-in-this-chapter">Examples in this chapter<a class="headerlink" href="#examples-in-this-chapter" title="Permanent link">&para;</a></h2>
+<p>The examples are in <code>examples/13_output_files/</code>. Enter that directory and run <code>Direwolf &lt;file&gt;</code>. A blank result means this example is a larger system and was not rerun. <code>water_chkread.inp</code> requires running <code>water_chkwrite.inp</code> first to create <code>water.chk</code>.</p>
+<table>
+<thead>
+<tr>
+<th>File</th>
+<th>Contents</th>
+<th>Result</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>ibuprofen_resp.inp</code></td>
+<td>Two-stage RESP (restrained ESP-fit) charges on ibuprofen, matching — B3LYP / def2svp ; &amp;output</td>
+<td></td>
+</tr>
+<tr>
+<td><code>water_chkread.inp</code></td>
+<td>PBE_PBE / 6-31g ; &amp;checkpoint</td>
+<td>E = -76.298303632 Ha</td>
+</tr>
+<tr>
+<td><code>water_chkwrite.inp</code></td>
+<td>PBE_PBE / 6-31g ; &amp;checkpoint</td>
+<td>E = -76.298303632 Ha</td>
+</tr>
+<tr>
+<td><code>water_cube.inp</code></td>
+<td>PBE_PBE / 6-31g ; &amp;output cube</td>
+<td>E = -76.298303632 Ha</td>
+</tr>
+<tr>
+<td><code>water_molden.inp</code></td>
+<td>PBE_PBE / 6-31g ; &amp;output molden_file</td>
+<td>E = -76.298303632 Ha</td>
+</tr>
+<tr>
+<td><code>water_resp.inp</code></td>
+<td>PBE0 / def2-svp ; &amp;output</td>
+<td>E = -76.276358283 Ha</td>
+</tr>
+</tbody>
+</table>
+<h2 id="when-a-run-stops-with-an-error">When a run stops with an error<a class="headerlink" href="#when-a-run-stops-with-an-error" title="Permanent link">&para;</a></h2>
+<p>The reason is printed as <code>ERROR [module] message (error code n: kind)</code> at the end of <code>&lt;name&gt;.out</code> and on the terminal, and <code>&lt;name&gt;.json</code> gets an <code>error</code> entry with <code>module</code>, <code>code</code>, <code>kind</code> and <code>message</code>. The exit status of the program is the same code; a normal end is 0.</p>
+<table>
+<thead>
+<tr>
+<th>Code</th>
+<th>Kind</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>2</td>
+<td>the input is wrong or incomplete</td>
+</tr>
+<tr>
+<td>3</td>
+<td>licence</td>
+</tr>
+<tr>
+<td>4</td>
+<td>valid input, but this combination is not implemented</td>
+</tr>
+<tr>
+<td>5</td>
+<td>an iterative solver did not converge</td>
+</tr>
+<tr>
+<td>6</td>
+<td>numerical failure (NaN, singular matrix, unstable reference)</td>
+</tr>
+<tr>
+<td>7</td>
+<td>not enough memory</td>
+</tr>
+<tr>
+<td>8</td>
+<td>compute device</td>
+</tr>
+<tr>
+<td>9</td>
+<td>internal error, please report it</td>
+</tr>
+</tbody>
+</table>
+<p>An SCF that runs out of cycles in an energy run is not an error stop: the output says <code>converged = No</code> and the JSON has <code>"converged": false</code>.</p>
+
+
+
+
+
+
+
+
+
+
+
+
+                
+              </article>
+            </div>
+          
+          
+<script>var target=document.getElementById(location.hash.slice(1));target&&target.name&&(target.checked=target.name.startsWith("__tabbed_"))</script>
+        </div>
+        
+          <button type="button" class="md-top md-icon" data-md-component="top" hidden>
+  
+  <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M13 20h-2V8l-5.5 5.5-1.42-1.42L12 4.16l7.92 7.92-1.42 1.42L13 8z"/></svg>
+  Back to top
+</button>
+        
+      </main>
+      
+        <footer class="md-footer">
+  
+  <div class="md-footer-meta md-typeset">
+    <div class="md-footer-meta__inner md-grid">
+      <div class="md-copyright">
+  
+  
+    Made with
+    <a href="https://squidfunk.github.io/mkdocs-material/" target="_blank" rel="noopener">
+      Material for MkDocs
+    </a>
+  
+</div>
+      
+    </div>
+  </div>
+</footer>
+      
+    </div>
+    <div class="md-dialog" data-md-component="dialog">
+      <div class="md-dialog__inner md-typeset"></div>
+    </div>
+    
+    
+    
+      
+      
+      <script id="__config" type="application/json">{"annotate": null, "base": "../..", "features": ["navigation.top", "navigation.expand", "navigation.sections", "search.highlight", "content.code.copy", "content.action.view"], "search": "../../assets/javascripts/workers/search.2c215733.min.js", "tags": null, "translations": {"clipboard.copied": "Copied to clipboard", "clipboard.copy": "Copy to clipboard", "search.result.more.one": "1 more on this page", "search.result.more.other": "# more on this page", "search.result.none": "No matching documents", "search.result.one": "1 matching document", "search.result.other": "# matching documents", "search.result.placeholder": "Type to start searching", "search.result.term.missing": "Missing", "select.version": "Select version"}, "version": null}</script>
+    
+    
+      <script src="../../assets/javascripts/bundle.d7400e89.min.js"></script>
+      
+    
+  </body>
+</html>

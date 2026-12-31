@@ -1,0 +1,297 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9" xmlns:xhtml="http://www.w3.org/1999/xhtml">
+    <url>
+        <loc>None./</loc>
+        <lastmod>2026-12-31</lastmod>
+        <changefreq>daily</changefreq>
+        <xhtml:link rel="alternate" hreflang="en" href="None"/>
+        <xhtml:link rel="alternate" hreflang="cn" href="Nonecn/"/>
+    </url>
+    <url>
+        <loc>Nonecitation/</loc>
+        <lastmod>2026-12-31</lastmod>
+        <changefreq>daily</changefreq>
+        <xhtml:link rel="alternate" hreflang="en" href="Nonecitation/"/>
+        <xhtml:link rel="alternate" hreflang="cn" href="Nonecn/citation/"/>
+    </url>
+    <url>
+        <loc>Nonecontents/</loc>
+        <lastmod>2026-12-31</lastmod>
+        <changefreq>daily</changefreq>
+        <xhtml:link rel="alternate" hreflang="en" href="Nonecontents/"/>
+        <xhtml:link rel="alternate" hreflang="cn" href="Nonecn/contents/"/>
+    </url>
+    <url>
+        <loc>Noneinstall/</loc>
+        <lastmod>2026-12-31</lastmod>
+        <changefreq>daily</changefreq>
+        <xhtml:link rel="alternate" hreflang="en" href="Noneinstall/"/>
+        <xhtml:link rel="alternate" hreflang="cn" href="Nonecn/install/"/>
+    </url>
+    <url>
+        <loc>Noneexamples/01_energy/</loc>
+        <lastmod>2026-12-31</lastmod>
+        <changefreq>daily</changefreq>
+        <xhtml:link rel="alternate" hreflang="en" href="Noneexamples/01_energy/"/>
+        <xhtml:link rel="alternate" hreflang="cn" href="Nonecn/examples/01_energy/"/>
+    </url>
+    <url>
+        <loc>Noneexamples/02_opt/</loc>
+        <lastmod>2026-12-31</lastmod>
+        <changefreq>daily</changefreq>
+        <xhtml:link rel="alternate" hreflang="en" href="Noneexamples/02_opt/"/>
+        <xhtml:link rel="alternate" hreflang="cn" href="Nonecn/examples/02_opt/"/>
+    </url>
+    <url>
+        <loc>Noneexamples/03_transition_state/</loc>
+        <lastmod>2026-12-31</lastmod>
+        <changefreq>daily</changefreq>
+        <xhtml:link rel="alternate" hreflang="en" href="Noneexamples/03_transition_state/"/>
+        <xhtml:link rel="alternate" hreflang="cn" href="Nonecn/examples/03_transition_state/"/>
+    </url>
+    <url>
+        <loc>Noneexamples/04_excited_states/</loc>
+        <lastmod>2026-12-31</lastmod>
+        <changefreq>daily</changefreq>
+        <xhtml:link rel="alternate" hreflang="en" href="Noneexamples/04_excited_states/"/>
+        <xhtml:link rel="alternate" hreflang="cn" href="Nonecn/examples/04_excited_states/"/>
+    </url>
+    <url>
+        <loc>Noneexamples/05_freq_thermo/</loc>
+        <lastmod>2026-12-31</lastmod>
+        <changefreq>daily</changefreq>
+        <xhtml:link rel="alternate" hreflang="en" href="Noneexamples/05_freq_thermo/"/>
+        <xhtml:link rel="alternate" hreflang="cn" href="Nonecn/examples/05_freq_thermo/"/>
+    </url>
+    <url>
+        <loc>Noneexamples/06_nmr/</loc>
+        <lastmod>2026-12-31</lastmod>
+        <changefreq>daily</changefreq>
+        <xhtml:link rel="alternate" hreflang="en" href="Noneexamples/06_nmr/"/>
+        <xhtml:link rel="alternate" hreflang="cn" href="Nonecn/examples/06_nmr/"/>
+    </url>
+    <url>
+        <loc>Nonetopics/basis_sets/</loc>
+        <lastmod>2026-12-31</lastmod>
+        <changefreq>daily</changefreq>
+        <xhtml:link rel="alternate" hreflang="en" href="Nonetopics/basis_sets/"/>
+        <xhtml:link rel="alternate" hreflang="cn" href="Nonecn/topics/basis_sets/"/>
+    </url>
+    <url>
+        <loc>Nonetopics/composite_3c/</loc>
+        <lastmod>2026-12-31</lastmod>
+        <changefreq>daily</changefreq>
+        <xhtml:link rel="alternate" hreflang="en" href="Nonetopics/composite_3c/"/>
+        <xhtml:link rel="alternate" hreflang="cn" href="Nonecn/topics/composite_3c/"/>
+    </url>
+    <url>
+        <loc>Nonetopics/ecp/</loc>
+        <lastmod>2026-12-31</lastmod>
+        <changefreq>daily</changefreq>
+        <xhtml:link rel="alternate" hreflang="en" href="Nonetopics/ecp/"/>
+        <xhtml:link rel="alternate" hreflang="cn" href="Nonecn/topics/ecp/"/>
+    </url>
+    <url>
+        <loc>Nonetopics/functionals/</loc>
+        <lastmod>2026-12-31</lastmod>
+        <changefreq>daily</changefreq>
+        <xhtml:link rel="alternate" hreflang="en" href="Nonetopics/functionals/"/>
+        <xhtml:link rel="alternate" hreflang="cn" href="Nonecn/topics/functionals/"/>
+    </url>
+    <url>
+        <loc>Nonetopics/input_files/</loc>
+        <lastmod>2026-12-31</lastmod>
+        <changefreq>daily</changefreq>
+        <xhtml:link rel="alternate" hreflang="en" href="Nonetopics/input_files/"/>
+        <xhtml:link rel="alternate" hreflang="cn" href="Nonecn/topics/input_files/"/>
+    </url>
+    <url>
+        <loc>Nonetopics/irc/</loc>
+        <lastmod>2026-12-31</lastmod>
+        <changefreq>daily</changefreq>
+        <xhtml:link rel="alternate" hreflang="en" href="Nonetopics/irc/"/>
+        <xhtml:link rel="alternate" hreflang="cn" href="Nonecn/topics/irc/"/>
+    </url>
+    <url>
+        <loc>Nonetopics/options/</loc>
+        <lastmod>2026-12-31</lastmod>
+        <changefreq>daily</changefreq>
+        <xhtml:link rel="alternate" hreflang="en" href="Nonetopics/options/"/>
+        <xhtml:link rel="alternate" hreflang="cn" href="Nonecn/topics/options/"/>
+    </url>
+    <url>
+        <loc>Nonetopics/output_files/</loc>
+        <lastmod>2026-12-31</lastmod>
+        <changefreq>daily</changefreq>
+        <xhtml:link rel="alternate" hreflang="en" href="Nonetopics/output_files/"/>
+        <xhtml:link rel="alternate" hreflang="cn" href="Nonecn/topics/output_files/"/>
+    </url>
+    <url>
+        <loc>Nonetopics/polarizability/</loc>
+        <lastmod>2026-12-31</lastmod>
+        <changefreq>daily</changefreq>
+        <xhtml:link rel="alternate" hreflang="en" href="Nonetopics/polarizability/"/>
+        <xhtml:link rel="alternate" hreflang="cn" href="Nonecn/topics/polarizability/"/>
+    </url>
+    <url>
+        <loc>Nonetopics/scf_and_guess/</loc>
+        <lastmod>2026-12-31</lastmod>
+        <changefreq>daily</changefreq>
+        <xhtml:link rel="alternate" hreflang="en" href="Nonetopics/scf_and_guess/"/>
+        <xhtml:link rel="alternate" hreflang="cn" href="Nonecn/topics/scf_and_guess/"/>
+    </url>
+    <url>
+        <loc>Nonetopics/solvation/</loc>
+        <lastmod>2026-12-31</lastmod>
+        <changefreq>daily</changefreq>
+        <xhtml:link rel="alternate" hreflang="en" href="Nonetopics/solvation/"/>
+        <xhtml:link rel="alternate" hreflang="cn" href="Nonecn/topics/solvation/"/>
+    </url>
+    <url>
+        <loc>Nonecn/</loc>
+        <lastmod>2026-12-31</lastmod>
+        <changefreq>daily</changefreq>
+        <xhtml:link rel="alternate" hreflang="cn" href="Nonecn/"/>
+        <xhtml:link rel="alternate" hreflang="en" href="None"/>
+    </url>
+    <url>
+        <loc>Nonecn/citation/</loc>
+        <lastmod>2026-12-31</lastmod>
+        <changefreq>daily</changefreq>
+        <xhtml:link rel="alternate" hreflang="cn" href="Nonecn/citation/"/>
+        <xhtml:link rel="alternate" hreflang="en" href="Nonecitation/"/>
+    </url>
+    <url>
+        <loc>Nonecn/contents/</loc>
+        <lastmod>2026-12-31</lastmod>
+        <changefreq>daily</changefreq>
+        <xhtml:link rel="alternate" hreflang="cn" href="Nonecn/contents/"/>
+        <xhtml:link rel="alternate" hreflang="en" href="Nonecontents/"/>
+    </url>
+    <url>
+        <loc>Nonecn/install/</loc>
+        <lastmod>2026-12-31</lastmod>
+        <changefreq>daily</changefreq>
+        <xhtml:link rel="alternate" hreflang="cn" href="Nonecn/install/"/>
+        <xhtml:link rel="alternate" hreflang="en" href="Noneinstall/"/>
+    </url>
+    <url>
+        <loc>Nonecn/examples/01_energy/</loc>
+        <lastmod>2026-12-31</lastmod>
+        <changefreq>daily</changefreq>
+        <xhtml:link rel="alternate" hreflang="cn" href="Nonecn/examples/01_energy/"/>
+        <xhtml:link rel="alternate" hreflang="en" href="Noneexamples/01_energy/"/>
+    </url>
+    <url>
+        <loc>Nonecn/examples/02_opt/</loc>
+        <lastmod>2026-12-31</lastmod>
+        <changefreq>daily</changefreq>
+        <xhtml:link rel="alternate" hreflang="cn" href="Nonecn/examples/02_opt/"/>
+        <xhtml:link rel="alternate" hreflang="en" href="Noneexamples/02_opt/"/>
+    </url>
+    <url>
+        <loc>Nonecn/examples/03_transition_state/</loc>
+        <lastmod>2026-12-31</lastmod>
+        <changefreq>daily</changefreq>
+        <xhtml:link rel="alternate" hreflang="cn" href="Nonecn/examples/03_transition_state/"/>
+        <xhtml:link rel="alternate" hreflang="en" href="Noneexamples/03_transition_state/"/>
+    </url>
+    <url>
+        <loc>Nonecn/examples/04_excited_states/</loc>
+        <lastmod>2026-12-31</lastmod>
+        <changefreq>daily</changefreq>
+        <xhtml:link rel="alternate" hreflang="cn" href="Nonecn/examples/04_excited_states/"/>
+        <xhtml:link rel="alternate" hreflang="en" href="Noneexamples/04_excited_states/"/>
+    </url>
+    <url>
+        <loc>Nonecn/examples/05_freq_thermo/</loc>
+        <lastmod>2026-12-31</lastmod>
+        <changefreq>daily</changefreq>
+        <xhtml:link rel="alternate" hreflang="cn" href="Nonecn/examples/05_freq_thermo/"/>
+        <xhtml:link rel="alternate" hreflang="en" href="Noneexamples/05_freq_thermo/"/>
+    </url>
+    <url>
+        <loc>Nonecn/examples/06_nmr/</loc>
+        <lastmod>2026-12-31</lastmod>
+        <changefreq>daily</changefreq>
+        <xhtml:link rel="alternate" hreflang="cn" href="Nonecn/examples/06_nmr/"/>
+        <xhtml:link rel="alternate" hreflang="en" href="Noneexamples/06_nmr/"/>
+    </url>
+    <url>
+        <loc>Nonecn/topics/basis_sets/</loc>
+        <lastmod>2026-12-31</lastmod>
+        <changefreq>daily</changefreq>
+        <xhtml:link rel="alternate" hreflang="cn" href="Nonecn/topics/basis_sets/"/>
+        <xhtml:link rel="alternate" hreflang="en" href="Nonetopics/basis_sets/"/>
+    </url>
+    <url>
+        <loc>Nonecn/topics/composite_3c/</loc>
+        <lastmod>2026-12-31</lastmod>
+        <changefreq>daily</changefreq>
+        <xhtml:link rel="alternate" hreflang="cn" href="Nonecn/topics/composite_3c/"/>
+        <xhtml:link rel="alternate" hreflang="en" href="Nonetopics/composite_3c/"/>
+    </url>
+    <url>
+        <loc>Nonecn/topics/ecp/</loc>
+        <lastmod>2026-12-31</lastmod>
+        <changefreq>daily</changefreq>
+        <xhtml:link rel="alternate" hreflang="cn" href="Nonecn/topics/ecp/"/>
+        <xhtml:link rel="alternate" hreflang="en" href="Nonetopics/ecp/"/>
+    </url>
+    <url>
+        <loc>Nonecn/topics/functionals/</loc>
+        <lastmod>2026-12-31</lastmod>
+        <changefreq>daily</changefreq>
+        <xhtml:link rel="alternate" hreflang="cn" href="Nonecn/topics/functionals/"/>
+        <xhtml:link rel="alternate" hreflang="en" href="Nonetopics/functionals/"/>
+    </url>
+    <url>
+        <loc>Nonecn/topics/input_files/</loc>
+        <lastmod>2026-12-31</lastmod>
+        <changefreq>daily</changefreq>
+        <xhtml:link rel="alternate" hreflang="cn" href="Nonecn/topics/input_files/"/>
+        <xhtml:link rel="alternate" hreflang="en" href="Nonetopics/input_files/"/>
+    </url>
+    <url>
+        <loc>Nonecn/topics/irc/</loc>
+        <lastmod>2026-12-31</lastmod>
+        <changefreq>daily</changefreq>
+        <xhtml:link rel="alternate" hreflang="cn" href="Nonecn/topics/irc/"/>
+        <xhtml:link rel="alternate" hreflang="en" href="Nonetopics/irc/"/>
+    </url>
+    <url>
+        <loc>Nonecn/topics/options/</loc>
+        <lastmod>2026-12-31</lastmod>
+        <changefreq>daily</changefreq>
+        <xhtml:link rel="alternate" hreflang="cn" href="Nonecn/topics/options/"/>
+        <xhtml:link rel="alternate" hreflang="en" href="Nonetopics/options/"/>
+    </url>
+    <url>
+        <loc>Nonecn/topics/output_files/</loc>
+        <lastmod>2026-12-31</lastmod>
+        <changefreq>daily</changefreq>
+        <xhtml:link rel="alternate" hreflang="cn" href="Nonecn/topics/output_files/"/>
+        <xhtml:link rel="alternate" hreflang="en" href="Nonetopics/output_files/"/>
+    </url>
+    <url>
+        <loc>Nonecn/topics/polarizability/</loc>
+        <lastmod>2026-12-31</lastmod>
+        <changefreq>daily</changefreq>
+        <xhtml:link rel="alternate" hreflang="cn" href="Nonecn/topics/polarizability/"/>
+        <xhtml:link rel="alternate" hreflang="en" href="Nonetopics/polarizability/"/>
+    </url>
+    <url>
+        <loc>Nonecn/topics/scf_and_guess/</loc>
+        <lastmod>2026-12-31</lastmod>
+        <changefreq>daily</changefreq>
+        <xhtml:link rel="alternate" hreflang="cn" href="Nonecn/topics/scf_and_guess/"/>
+        <xhtml:link rel="alternate" hreflang="en" href="Nonetopics/scf_and_guess/"/>
+    </url>
+    <url>
+        <loc>Nonecn/topics/solvation/</loc>
+        <lastmod>2026-12-31</lastmod>
+        <changefreq>daily</changefreq>
+        <xhtml:link rel="alternate" hreflang="cn" href="Nonecn/topics/solvation/"/>
+        <xhtml:link rel="alternate" hreflang="en" href="Nonetopics/solvation/"/>
+    </url>
+</urlset>

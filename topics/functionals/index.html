@@ -1,0 +1,1712 @@
+
+<!doctype html>
+<html lang="en" class="no-js">
+  <head>
+    
+      <meta charset="utf-8">
+      <meta name="viewport" content="width=device-width,initial-scale=1">
+      
+      
+      
+      
+        <link rel="prev" href="../basis_sets/">
+      
+      
+        <link rel="next" href="../composite_3c/">
+      
+      
+        
+          <link rel="alternate" href="./" hreflang="en">
+        
+          <link rel="alternate" href="../../cn/topics/functionals/" hreflang="cn">
+        
+      
+      
+      <link rel="icon" href="../../assets/images/favicon.png">
+      <meta name="generator" content="mkdocs-1.6.1, mkdocs-material-9.7.7">
+    
+    
+      
+        <title>Functionals and accuracy - Direwolf User Manual</title>
+      
+    
+    
+      <link rel="stylesheet" href="../../assets/stylesheets/main.ec1eaa64.min.css">
+      
+        
+        <link rel="stylesheet" href="../../assets/stylesheets/palette.ab4e12ef.min.css">
+      
+      
+
+
+    
+    
+      
+    
+    
+      
+        
+        
+        <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+        <link rel="stylesheet" href="https://fonts.googleapis.com/css?family=Roboto:300,300i,400,400i,700,700i%7CRoboto+Mono:400,400i,700,700i&display=fallback">
+        <style>:root{--md-text-font:"Roboto";--md-code-font:"Roboto Mono"}</style>
+      
+    
+    
+      <link rel="stylesheet" href="../../stylesheets/extra.css">
+    
+    <script>__md_scope=new URL("../..",location),__md_hash=e=>[...e].reduce(((e,_)=>(e<<5)-e+_.charCodeAt(0)),0),__md_get=(e,_=localStorage,t=__md_scope)=>JSON.parse(_.getItem(t.pathname+"."+e)),__md_set=(e,_,t=localStorage,a=__md_scope)=>{try{t.setItem(a.pathname+"."+e,JSON.stringify(_))}catch(e){}}</script>
+    
+      
+
+    
+    
+  </head>
+  
+  
+    
+    
+      
+    
+    
+    
+    
+    <body dir="ltr" data-md-color-scheme="default" data-md-color-primary="blue" data-md-color-accent="indigo">
+  
+    
+    <input class="md-toggle" data-md-toggle="drawer" type="checkbox" id="__drawer" autocomplete="off">
+    <input class="md-toggle" data-md-toggle="search" type="checkbox" id="__search" autocomplete="off">
+    <label class="md-overlay" for="__drawer"></label>
+    <div data-md-component="skip">
+      
+        
+        <a href="#functionals-and-accuracy" class="md-skip">
+          Skip to content
+        </a>
+      
+    </div>
+    <div data-md-component="announce">
+      
+    </div>
+    
+    
+      
+
+  
+
+<header class="md-header md-header--shadow" data-md-component="header">
+  <nav class="md-header__inner md-grid" aria-label="Header">
+    <a href="../.." title="Direwolf User Manual" class="md-header__button md-logo" aria-label="Direwolf User Manual" data-md-component="logo">
+      
+  
+  <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M12 8a3 3 0 0 0 3-3 3 3 0 0 0-3-3 3 3 0 0 0-3 3 3 3 0 0 0 3 3m0 3.54C9.64 9.35 6.5 8 3 8v11c3.5 0 6.64 1.35 9 3.54 2.36-2.19 5.5-3.54 9-3.54V8c-3.5 0-6.64 1.35-9 3.54"/></svg>
+
+    </a>
+    <label class="md-header__button md-icon" for="__drawer">
+      
+      <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M3 6h18v2H3zm0 5h18v2H3zm0 5h18v2H3z"/></svg>
+    </label>
+    <div class="md-header__title" data-md-component="header-title">
+      <div class="md-header__ellipsis">
+        <div class="md-header__topic">
+          <span class="md-ellipsis">
+            Direwolf User Manual
+          </span>
+        </div>
+        <div class="md-header__topic" data-md-component="header-topic">
+          <span class="md-ellipsis">
+            
+              Functionals and accuracy
+            
+          </span>
+        </div>
+      </div>
+    </div>
+    
+      
+        <form class="md-header__option" data-md-component="palette">
+  
+    
+    
+    
+    <input class="md-option" data-md-color-media="(prefers-color-scheme: light)" data-md-color-scheme="default" data-md-color-primary="blue" data-md-color-accent="indigo"  aria-hidden="true"  type="radio" name="__palette" id="__palette_0">
+    
+  
+    
+    
+    
+    <input class="md-option" data-md-color-media="(prefers-color-scheme: dark)" data-md-color-scheme="slate" data-md-color-primary="blue" data-md-color-accent="indigo"  aria-hidden="true"  type="radio" name="__palette" id="__palette_1">
+    
+  
+</form>
+      
+    
+    
+      <script>var palette=__md_get("__palette");if(palette&&palette.color){if("(prefers-color-scheme)"===palette.color.media){var media=matchMedia("(prefers-color-scheme: light)"),input=document.querySelector(media.matches?"[data-md-color-media='(prefers-color-scheme: light)']":"[data-md-color-media='(prefers-color-scheme: dark)']");palette.color.media=input.getAttribute("data-md-color-media"),palette.color.scheme=input.getAttribute("data-md-color-scheme"),palette.color.primary=input.getAttribute("data-md-color-primary"),palette.color.accent=input.getAttribute("data-md-color-accent")}for(var[key,value]of Object.entries(palette.color))document.body.setAttribute("data-md-color-"+key,value)}</script>
+    
+    
+      <div class="md-header__option">
+  <div class="md-select">
+    
+    <button class="md-header__button md-icon" aria-label="Select language">
+      <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="m12.87 15.07-2.54-2.51.03-.03A17.5 17.5 0 0 0 14.07 6H17V4h-7V2H8v2H1v2h11.17C11.5 7.92 10.44 9.75 9 11.35 8.07 10.32 7.3 9.19 6.69 8h-2c.73 1.63 1.73 3.17 2.98 4.56l-5.09 5.02L4 19l5-5 3.11 3.11zM18.5 10h-2L12 22h2l1.12-3h4.75L21 22h2zm-2.62 7 1.62-4.33L19.12 17z"/></svg>
+    </button>
+    <div class="md-select__inner">
+      <ul class="md-select__list">
+        
+          <li class="md-select__item">
+            <a href="./" hreflang="en" class="md-select__link">
+              English
+            </a>
+          </li>
+        
+          <li class="md-select__item">
+            <a href="../../cn/topics/functionals/" hreflang="cn" class="md-select__link">
+              中文
+            </a>
+          </li>
+        
+      </ul>
+    </div>
+  </div>
+</div>
+    
+    
+      
+      
+        <label class="md-header__button md-icon" for="__search">
+          
+          <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M9.5 3A6.5 6.5 0 0 1 16 9.5c0 1.61-.59 3.09-1.56 4.23l.27.27h.79l5 5-1.5 1.5-5-5v-.79l-.27-.27A6.52 6.52 0 0 1 9.5 16 6.5 6.5 0 0 1 3 9.5 6.5 6.5 0 0 1 9.5 3m0 2C7 5 5 7 5 9.5S7 14 9.5 14 14 12 14 9.5 12 5 9.5 5"/></svg>
+        </label>
+        <div class="md-search" data-md-component="search" role="dialog">
+  <label class="md-search__overlay" for="__search"></label>
+  <div class="md-search__inner" role="search">
+    <form class="md-search__form" name="search">
+      <input type="text" class="md-search__input" name="query" aria-label="Search" placeholder="Search" autocapitalize="off" autocorrect="off" autocomplete="off" spellcheck="false" data-md-component="search-query" required>
+      <label class="md-search__icon md-icon" for="__search">
+        
+        <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M9.5 3A6.5 6.5 0 0 1 16 9.5c0 1.61-.59 3.09-1.56 4.23l.27.27h.79l5 5-1.5 1.5-5-5v-.79l-.27-.27A6.52 6.52 0 0 1 9.5 16 6.5 6.5 0 0 1 3 9.5 6.5 6.5 0 0 1 9.5 3m0 2C7 5 5 7 5 9.5S7 14 9.5 14 14 12 14 9.5 12 5 9.5 5"/></svg>
+        
+        <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M20 11v2H8l5.5 5.5-1.42 1.42L4.16 12l7.92-7.92L13.5 5.5 8 11z"/></svg>
+      </label>
+      <nav class="md-search__options" aria-label="Search">
+        
+        <button type="reset" class="md-search__icon md-icon" title="Clear" aria-label="Clear" tabindex="-1">
+          
+          <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M19 6.41 17.59 5 12 10.59 6.41 5 5 6.41 10.59 12 5 17.59 6.41 19 12 13.41 17.59 19 19 17.59 13.41 12z"/></svg>
+        </button>
+      </nav>
+      
+    </form>
+    <div class="md-search__output">
+      <div class="md-search__scrollwrap" tabindex="0" data-md-scrollfix>
+        <div class="md-search-result" data-md-component="search-result">
+          <div class="md-search-result__meta">
+            Initializing search
+          </div>
+          <ol class="md-search-result__list" role="presentation"></ol>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+      
+    
+    
+  </nav>
+  
+</header>
+    
+    <div class="md-container" data-md-component="container">
+      
+      
+        
+          
+        
+      
+      <main class="md-main" data-md-component="main">
+        <div class="md-main__inner md-grid">
+          
+            
+              
+              <div class="md-sidebar md-sidebar--primary" data-md-component="sidebar" data-md-type="navigation" >
+                <div class="md-sidebar__scrollwrap">
+                  <div class="md-sidebar__inner">
+                    
+
+
+
+<nav class="md-nav md-nav--primary" aria-label="Navigation" data-md-level="0">
+  <label class="md-nav__title" for="__drawer">
+    <a href="../.." title="Direwolf User Manual" class="md-nav__button md-logo" aria-label="Direwolf User Manual" data-md-component="logo">
+      
+  
+  <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M12 8a3 3 0 0 0 3-3 3 3 0 0 0-3-3 3 3 0 0 0-3 3 3 3 0 0 0 3 3m0 3.54C9.64 9.35 6.5 8 3 8v11c3.5 0 6.64 1.35 9 3.54 2.36-2.19 5.5-3.54 9-3.54V8c-3.5 0-6.64 1.35-9 3.54"/></svg>
+
+    </a>
+    Direwolf User Manual
+  </label>
+  
+  <ul class="md-nav__list" data-md-scrollfix>
+    
+      
+      
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../.." class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Home
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../contents/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Contents
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../install/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Installation
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../citation/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Citation
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    
+    
+    
+    
+      
+        
+        
+      
+    
+    
+    <li class="md-nav__item md-nav__item--section md-nav__item--nested">
+      
+        
+        
+          
+        
+        <input class="md-nav__toggle md-toggle md-toggle--indeterminate" type="checkbox" id="__nav_5" >
+        
+          
+          <label class="md-nav__link" for="__nav_5" id="__nav_5_label" tabindex="">
+            
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Examples
+  
+
+    
+  </span>
+  
+  
+
+            <span class="md-nav__icon md-icon"></span>
+          </label>
+        
+        <nav class="md-nav" data-md-level="1" aria-labelledby="__nav_5_label" aria-expanded="false">
+          <label class="md-nav__title" for="__nav_5">
+            <span class="md-nav__icon md-icon"></span>
+            
+  
+    Examples
+  
+
+          </label>
+          <ul class="md-nav__list" data-md-scrollfix>
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../examples/01_energy/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Energy calculation
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../examples/02_opt/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Geometry optimization (OPT)
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../examples/03_transition_state/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Transition-state search
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../examples/04_excited_states/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Excited-state calculations
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../examples/05_freq_thermo/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Frequencies and thermochemistry
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../examples/06_nmr/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    NMR calculations
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+          </ul>
+        </nav>
+      
+    </li>
+  
+
+    
+      
+      
+  
+  
+    
+  
+  
+  
+    
+    
+    
+    
+      
+        
+        
+      
+    
+    
+    <li class="md-nav__item md-nav__item--active md-nav__item--section md-nav__item--nested">
+      
+        
+        
+        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_6" checked>
+        
+          
+          <label class="md-nav__link" for="__nav_6" id="__nav_6_label" tabindex="">
+            
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Topics
+  
+
+    
+  </span>
+  
+  
+
+            <span class="md-nav__icon md-icon"></span>
+          </label>
+        
+        <nav class="md-nav" data-md-level="1" aria-labelledby="__nav_6_label" aria-expanded="true">
+          <label class="md-nav__title" for="__nav_6">
+            <span class="md-nav__icon md-icon"></span>
+            
+  
+    Topics
+  
+
+          </label>
+          <ul class="md-nav__list" data-md-scrollfix>
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../input_files/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Input file format
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../options/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Input option reference
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../basis_sets/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Basis sets
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+    
+  
+  
+  
+    <li class="md-nav__item md-nav__item--active">
+      
+      <input class="md-nav__toggle md-toggle" type="checkbox" id="__toc">
+      
+      
+        
+      
+      
+        <label class="md-nav__link md-nav__link--active" for="__toc">
+          
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Functionals and accuracy
+  
+
+    
+  </span>
+  
+  
+
+          <span class="md-nav__icon md-icon"></span>
+        </label>
+      
+      <a href="./" class="md-nav__link md-nav__link--active">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Functionals and accuracy
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+      
+        
+
+<nav class="md-nav md-nav--secondary" aria-label="Table of contents">
+  
+  
+  
+    
+  
+  
+    <label class="md-nav__title" for="__toc">
+      <span class="md-nav__icon md-icon"></span>
+      Table of contents
+    </label>
+    <ul class="md-nav__list" data-md-component="toc" data-md-scrollfix>
+      
+        <li class="md-nav__item">
+  <a href="#most-common" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Most common
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#which-one-should-i-choose" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Which one should I choose?
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#all-available-functionals" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        All available functionals
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#adding-a-dispersion-correction" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Adding a dispersion correction
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#charge-and-unpaired-electrons" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Charge and unpaired electrons
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#going-faster-or-more-accurate" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Going faster or more accurate
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#scf-convergence" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        SCF convergence
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#other-common-settings" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Other common settings
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#examples-in-this-chapter" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Examples in this chapter
+      
+    </span>
+  </a>
+  
+</li>
+      
+    </ul>
+  
+</nav>
+      
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../composite_3c/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Composite methods (-3c)
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../scf_and_guess/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    SCF: convergence, initial guess, and stability
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../solvation/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Calculations in solvent
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../ecp/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Heavy-element molecules (pseudopotentials)
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../irc/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Reaction path (IRC)
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../polarizability/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Polarizability
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../output_files/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Output files: RESP charges, cube, Molden, checkpoints
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+          </ul>
+        </nav>
+      
+    </li>
+  
+
+    
+  </ul>
+</nav>
+                  </div>
+                </div>
+              </div>
+            
+            
+              
+              <div class="md-sidebar md-sidebar--secondary" data-md-component="sidebar" data-md-type="toc" >
+                <div class="md-sidebar__scrollwrap">
+                  <div class="md-sidebar__inner">
+                    
+
+<nav class="md-nav md-nav--secondary" aria-label="Table of contents">
+  
+  
+  
+    
+  
+  
+    <label class="md-nav__title" for="__toc">
+      <span class="md-nav__icon md-icon"></span>
+      Table of contents
+    </label>
+    <ul class="md-nav__list" data-md-component="toc" data-md-scrollfix>
+      
+        <li class="md-nav__item">
+  <a href="#most-common" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Most common
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#which-one-should-i-choose" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Which one should I choose?
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#all-available-functionals" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        All available functionals
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#adding-a-dispersion-correction" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Adding a dispersion correction
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#charge-and-unpaired-electrons" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Charge and unpaired electrons
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#going-faster-or-more-accurate" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Going faster or more accurate
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#scf-convergence" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        SCF convergence
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#other-common-settings" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Other common settings
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#examples-in-this-chapter" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Examples in this chapter
+      
+    </span>
+  </a>
+  
+</li>
+      
+    </ul>
+  
+</nav>
+                  </div>
+                </div>
+              </div>
+            
+          
+          
+            <div class="md-content" data-md-component="content">
+              
+              <article class="md-content__inner md-typeset">
+                
+                  
+
+
+
+<h1 id="functionals-and-accuracy">Functionals and accuracy<a class="headerlink" href="#functionals-and-accuracy" title="Permanent link">&para;</a></h1>
+<p>The functional determines the calculation method. Write one name. An unrecognized name stops the program with a message; the names are in the table below.</p>
+<h2 id="most-common">Most common<a class="headerlink" href="#most-common" title="Permanent link">&para;</a></h2>
+<div class="highlight"><pre><span></span><code>&amp;molecule
+ functional = &#39;B3LYP&#39;
+ baselabel  = &#39;def2svp&#39;
+&amp;end
+</code></pre></div>
+<h2 id="which-one-should-i-choose">Which one should I choose?<a class="headerlink" href="#which-one-should-i-choose" title="Permanent link">&para;</a></h2>
+<table>
+<thead>
+<tr>
+<th>Purpose</th>
+<th>Recommendation</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>General organic structures and energies</td>
+<td><code>B3LYP</code>, <code>PBE0</code></td>
+</tr>
+<tr>
+<td>Faster calculations</td>
+<td><code>PBE</code>, <code>BP86</code> (pure functionals, fastest)</td>
+</tr>
+<tr>
+<td>Reaction barriers, noncovalent interactions, transition metals</td>
+<td><code>R2SCAN0</code>, <code>M06-2X</code>, <code>WB97X-D</code></td>
+</tr>
+<tr>
+<td>UV absorption, charge-transfer excitations</td>
+<td><code>CAM-B3LYP</code>, <code>WB97X</code>, <code>WB97M-V</code></td>
+</tr>
+<tr>
+<td>A reasonable structure quickly</td>
+<td><code>R2SCAN-3c</code> (basis set and dispersion included, see <a href="../basis_sets/">Basis sets</a>)</td>
+</tr>
+<tr>
+<td>Reference without density-functional error</td>
+<td><code>HF</code></td>
+</tr>
+</tbody>
+</table>
+<h2 id="all-available-functionals">All available functionals<a class="headerlink" href="#all-available-functionals" title="Permanent link">&para;</a></h2>
+<table>
+<thead>
+<tr>
+<th>Type</th>
+<th>Names</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Hartree-Fock</td>
+<td><code>HF</code></td>
+</tr>
+<tr>
+<td>LDA</td>
+<td><code>LDA</code></td>
+</tr>
+<tr>
+<td>GGA (pure functionals)</td>
+<td><code>BLYP</code>, <code>BP86</code>, <code>PBE</code></td>
+</tr>
+<tr>
+<td>Hybrid</td>
+<td><code>PBE0</code>, <code>B3LYP</code></td>
+</tr>
+<tr>
+<td>Range-separated hybrid</td>
+<td><code>CAM-B3LYP</code>, <code>WB97X</code>, <code>WB97X-D</code></td>
+</tr>
+<tr>
+<td>meta-GGA</td>
+<td><code>TPSS</code>, <code>R2SCAN</code>, <code>M06-L</code>, <code>MN15-L</code></td>
+</tr>
+<tr>
+<td>Hybrid meta-GGA</td>
+<td><code>R2SCAN0</code>, <code>M06</code>, <code>M06-2X</code>, <code>M05-2X</code>, <code>MN15</code></td>
+</tr>
+<tr>
+<td>With VV10 nonlocal correlation</td>
+<td><code>VV10</code>, <code>B97M-V</code>, <code>WB97X-V</code>, <code>WB97M-V</code></td>
+</tr>
+<tr>
+<td>Composite methods</td>
+<td><code>B97-3c</code>, <code>R2SCAN-3c</code>, <code>WB97X-3c</code>, <code>B3LYP-3c</code>, see <a href="../composite_3c/">Composite methods (-3c)</a></td>
+</tr>
+</tbody>
+</table>
+<p>Energies, forces, and frequencies are available for all of the above. B3LYP uses VWN (consistent with Psi4), not VWN5; compared with a program using VWN5, the energy differs by a fixed amount. <code>B3LYP-3c</code> is the exception: by the definition of that method it uses VWN5.</p>
+<h2 id="adding-a-dispersion-correction">Adding a dispersion correction<a class="headerlink" href="#adding-a-dispersion-correction" title="Permanent link">&para;</a></h2>
+<p>Append a suffix to the name:</p>
+<div class="highlight"><pre><span></span><code> functional = &#39;B3LYP-D3BJ&#39;
+</code></pre></div>
+<p>Available suffixes are <code>-D2</code>, <code>-D3</code>, and <code>-D3BJ</code>. The -3c methods include dispersion already and cannot take another suffix.</p>
+<h2 id="charge-and-unpaired-electrons">Charge and unpaired electrons<a class="headerlink" href="#charge-and-unpaired-electrons" title="Permanent link">&para;</a></h2>
+<div class="highlight"><pre><span></span><code>&amp;molecule
+ icharge = -1       ! 总电荷
+ imult   = 2        ! 自旋多重度,2S+1
+&amp;end
+</code></pre></div>
+<p>Unpaired electrons automatically trigger an unrestricted calculation. To force unrestricted orbitals for a closed-shell molecule, write <code>uks = .true.</code>.</p>
+<h2 id="going-faster-or-more-accurate">Going faster or more accurate<a class="headerlink" href="#going-faster-or-more-accurate" title="Permanent link">&para;</a></h2>
+<p>The default is RIJCOSX: the Coulomb term uses density fitting and the exchange term uses the COSX approximation. It is fast and accurate, and the difference is largest for large molecules.</p>
+<table>
+<thead>
+<tr>
+<th>Want</th>
+<th>Syntax</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Unapproximated reference (slow)</td>
+<td><code>J = 'exact'</code>, <code>K = 'exact'</code></td>
+</tr>
+<tr>
+<td>Density fitting for everything (RIJK)</td>
+<td><code>J = 'RI'</code>, <code>K = 'RI'</code></td>
+</tr>
+<tr>
+<td>Default (RIJCOSX)</td>
+<td>omit</td>
+</tr>
+</tbody>
+</table>
+<p>Note: <code>K = 'RI'</code> cannot be used for frequencies.</p>
+<h2 id="scf-convergence">SCF convergence<a class="headerlink" href="#scf-convergence" title="Permanent link">&para;</a></h2>
+<div class="highlight"><pre><span></span><code> scf_conv = &#39;tight&#39;
+</code></pre></div>
+<table>
+<thead>
+<tr>
+<th>Level</th>
+<th>Energy-change threshold</th>
+<th>Use</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>'regular'</code> (default)</td>
+<td>1e-6</td>
+<td>general single points</td>
+</tr>
+<tr>
+<td><code>'fine'</code></td>
+<td>1e-8</td>
+<td>optimizations and frequencies set this automatically</td>
+</tr>
+<tr>
+<td><code>'tight'</code></td>
+<td>1e-9</td>
+<td>very accurate energy differences and properties</td>
+</tr>
+</tbody>
+</table>
+<h2 id="other-common-settings">Other common settings<a class="headerlink" href="#other-common-settings" title="Permanent link">&para;</a></h2>
+<table>
+<thead>
+<tr>
+<th>Setting</th>
+<th>Purpose</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>n_threads = 8</code></td>
+<td>number of parallel threads</td>
+</tr>
+<tr>
+<td><code>calc_force = .false.</code></td>
+<td>single point: energy only, no forces</td>
+</tr>
+<tr>
+<td><code>mem_cap_gb = 32</code></td>
+<td>memory budget (GB); 0 means automatic</td>
+</tr>
+<tr>
+<td><code>verbose = 2</code></td>
+<td>more debug output</td>
+</tr>
+<tr>
+<td><code>cube = 'den, esp'</code> (inside <code>&amp;output</code>)</td>
+<td>write electron-density and electrostatic-potential cube files for plotting</td>
+</tr>
+<tr>
+<td><code>write_molden = .false.</code> (<code>&amp;output</code>)</td>
+<td>a <code>&lt;input&gt;.molden</code> orbital file is written by default; turn it off if not needed</td>
+</tr>
+<tr>
+<td><code>guess = 'read'</code></td>
+<td>use orbitals from a <code>.molden</code> file with the same base name as the initial guess; greatly reduces SCF cycles on restarts; set the filename with <code>guess_file</code></td>
+</tr>
+<tr>
+<td><code>runtype</code></td>
+<td><code>'energy'</code>, <code>'opt'</code>, <code>'freq'</code>, <code>'irc'</code>, <code>'polar'</code>, <code>'nmr'</code>, or a combination such as <code>'opt, freq'</code></td>
+</tr>
+</tbody>
+</table>
+<p>Comparison data with Psi4 and pyscf are in <code>docs/VALIDATION.md</code>.</p>
+<h2 id="examples-in-this-chapter">Examples in this chapter<a class="headerlink" href="#examples-in-this-chapter" title="Permanent link">&para;</a></h2>
+<p>The examples are in <code>examples/06_functionals/</code>. Enter that directory and run <code>Direwolf &lt;file&gt;</code>. A blank result means this example is a larger system and was not rerun.</p>
+<table>
+<thead>
+<tr>
+<th>File</th>
+<th>Contents</th>
+<th>Result</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>c8h18.inp</code></td>
+<td>B3LYP / 6-31g</td>
+<td></td>
+</tr>
+<tr>
+<td><code>c8h18_rijk.inp</code></td>
+<td>B3LYP / 6-31g</td>
+<td></td>
+</tr>
+<tr>
+<td><code>he2_vv10.inp</code></td>
+<td>VV10 / aug-cc-pVDZ</td>
+<td>E = -5.819769053 Ha</td>
+</tr>
+<tr>
+<td><code>sh2.inp</code></td>
+<td>PBE_PBE / 6-31g</td>
+<td>E = -398.588537988 Ha</td>
+</tr>
+<tr>
+<td><code>sh2_rijk.inp</code></td>
+<td>PBE_PBE / 6-31g</td>
+<td>E = -398.587380149 Ha</td>
+</tr>
+<tr>
+<td><code>water_b3lyp3c.inp</code></td>
+<td>B3LYP-3C / msvp</td>
+<td>E = -76.346787366 Ha</td>
+</tr>
+<tr>
+<td><code>water_b973c.inp</code></td>
+<td>B97-3C / mtzvp</td>
+<td>E = -76.397605432 Ha</td>
+</tr>
+<tr>
+<td><code>water_blyp.inp</code></td>
+<td>BLYP / 6-31g</td>
+<td>E = -76.364807053 Ha</td>
+</tr>
+<tr>
+<td><code>water_bp86.inp</code></td>
+<td>BP86 / 6-31g</td>
+<td>E = -76.385142001 Ha</td>
+</tr>
+<tr>
+<td><code>water_camb3lyp.inp</code></td>
+<td>CAM-B3LYP / 6-31g</td>
+<td>E = -76.355682478 Ha</td>
+</tr>
+<tr>
+<td><code>water_camb3lyp_exact.inp</code></td>
+<td>CAM-B3LYP / 6-31g</td>
+<td>E = -76.355584928 Ha</td>
+</tr>
+<tr>
+<td><code>water_lda.inp</code></td>
+<td>LDA / 6-31g</td>
+<td>E = -76.013440647 Ha</td>
+</tr>
+<tr>
+<td><code>water_m052x.inp</code></td>
+<td>M05-2X / 6-31g</td>
+<td>E = -76.368593537 Ha</td>
+</tr>
+<tr>
+<td><code>water_m06.inp</code></td>
+<td>M06 / 6-31g</td>
+<td>E = -76.351295567 Ha</td>
+</tr>
+<tr>
+<td><code>water_m062x.inp</code></td>
+<td>M06-2X / 6-31g</td>
+<td>E = -76.348984042 Ha</td>
+</tr>
+<tr>
+<td><code>water_m06l.inp</code></td>
+<td>M06L / 6-31g</td>
+<td>E = -76.377328536 Ha</td>
+</tr>
+<tr>
+<td><code>water_mn15.inp</code></td>
+<td>MN15 / 6-31g</td>
+<td>E = -76.302043112 Ha</td>
+</tr>
+<tr>
+<td><code>water_mn15l.inp</code></td>
+<td>MN15L / 6-31g</td>
+<td>E = -76.300320386 Ha</td>
+</tr>
+<tr>
+<td><code>water_pbe0.inp</code></td>
+<td>PBE0 / 6-31g</td>
+<td>E = -76.301111028 Ha</td>
+</tr>
+<tr>
+<td><code>water_pbe0_d3.inp</code></td>
+<td>PBE0-D3 / 6-31g</td>
+<td>E = -76.301115426 Ha</td>
+</tr>
+<tr>
+<td><code>water_pbe0_d3bj.inp</code></td>
+<td>PBE0-D3BJ / 6-31g</td>
+<td>E = -76.301387892 Ha</td>
+</tr>
+<tr>
+<td><code>water_r2scan3c.inp</code></td>
+<td>R2SCAN-3C / mtzvpp</td>
+<td>E = -76.418312435 Ha</td>
+</tr>
+<tr>
+<td><code>water_rijk.inp</code></td>
+<td>PBE_PBE / 6-31g</td>
+<td>E = -76.298234128 Ha</td>
+</tr>
+<tr>
+<td><code>water_tpss.inp</code></td>
+<td>TPSS / 6-31g</td>
+<td>E = -76.388208279 Ha</td>
+</tr>
+<tr>
+<td><code>water_wb97mv.inp</code></td>
+<td>WB97M-V / 6-311G*</td>
+<td>E = -76.400266349 Ha</td>
+</tr>
+<tr>
+<td><code>water_wb97x3c.inp</code></td>
+<td>WB97X-3C / vdzp</td>
+<td>E = -17.270919775 Ha</td>
+</tr>
+<tr>
+<td><code>water_wb97xd.inp</code></td>
+<td>WB97X-D / 6-31g</td>
+<td>E = -76.362551097 Ha</td>
+</tr>
+<tr>
+<td><code>drug_molecules/aspirin.inp</code></td>
+<td>B3LYP / 6311gs</td>
+<td></td>
+</tr>
+<tr>
+<td><code>drug_molecules/atorvastatin.inp</code></td>
+<td>B3LYP / 6311gs</td>
+<td></td>
+</tr>
+<tr>
+<td><code>drug_molecules/caffeine.inp</code></td>
+<td>B3LYP / 6311gs</td>
+<td></td>
+</tr>
+<tr>
+<td><code>drug_molecules/caffeine_wb97x3c.inp</code></td>
+<td>WB97X-3C / vdzp</td>
+<td></td>
+</tr>
+<tr>
+<td><code>drug_molecules/fluoxetine.inp</code></td>
+<td>B3LYP / 6311gs</td>
+<td></td>
+</tr>
+<tr>
+<td><code>drug_molecules/ibuprofen.inp</code></td>
+<td>WB97M-V</td>
+<td></td>
+</tr>
+<tr>
+<td><code>drug_molecules/imatinib.inp</code></td>
+<td>B3LYP / 6311gs</td>
+<td></td>
+</tr>
+<tr>
+<td><code>drug_molecules/imatinib_vv10.inp</code></td>
+<td>WB97M-V / 6-31g</td>
+<td></td>
+</tr>
+<tr>
+<td><code>drug_molecules/omeprazole.inp</code></td>
+<td>B3LYP / 6311gs</td>
+<td></td>
+</tr>
+<tr>
+<td><code>drug_molecules/paracetamol.inp</code></td>
+<td>B3LYP / 6311gs</td>
+<td></td>
+</tr>
+<tr>
+<td><code>drug_molecules/remdesivir.inp</code></td>
+<td>B3LYP / 6311gs</td>
+<td></td>
+</tr>
+</tbody>
+</table>
+
+
+
+
+
+
+
+
+
+
+
+
+                
+              </article>
+            </div>
+          
+          
+<script>var target=document.getElementById(location.hash.slice(1));target&&target.name&&(target.checked=target.name.startsWith("__tabbed_"))</script>
+        </div>
+        
+          <button type="button" class="md-top md-icon" data-md-component="top" hidden>
+  
+  <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M13 20h-2V8l-5.5 5.5-1.42-1.42L12 4.16l7.92 7.92-1.42 1.42L13 8z"/></svg>
+  Back to top
+</button>
+        
+      </main>
+      
+        <footer class="md-footer">
+  
+  <div class="md-footer-meta md-typeset">
+    <div class="md-footer-meta__inner md-grid">
+      <div class="md-copyright">
+  
+  
+    Made with
+    <a href="https://squidfunk.github.io/mkdocs-material/" target="_blank" rel="noopener">
+      Material for MkDocs
+    </a>
+  
+</div>
+      
+    </div>
+  </div>
+</footer>
+      
+    </div>
+    <div class="md-dialog" data-md-component="dialog">
+      <div class="md-dialog__inner md-typeset"></div>
+    </div>
+    
+    
+    
+      
+      
+      <script id="__config" type="application/json">{"annotate": null, "base": "../..", "features": ["navigation.top", "navigation.expand", "navigation.sections", "search.highlight", "content.code.copy", "content.action.view"], "search": "../../assets/javascripts/workers/search.2c215733.min.js", "tags": null, "translations": {"clipboard.copied": "Copied to clipboard", "clipboard.copy": "Copy to clipboard", "search.result.more.one": "1 more on this page", "search.result.more.other": "# more on this page", "search.result.none": "No matching documents", "search.result.one": "1 matching document", "search.result.other": "# matching documents", "search.result.placeholder": "Type to start searching", "search.result.term.missing": "Missing", "select.version": "Select version"}, "version": null}</script>
+    
+    
+      <script src="../../assets/javascripts/bundle.d7400e89.min.js"></script>
+      
+    
+  </body>
+</html>

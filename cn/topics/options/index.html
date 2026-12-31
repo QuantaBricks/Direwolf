@@ -1,0 +1,2021 @@
+
+<!doctype html>
+<html lang="zh" class="no-js">
+  <head>
+    
+      <meta charset="utf-8">
+      <meta name="viewport" content="width=device-width,initial-scale=1">
+      
+      
+      
+      
+        <link rel="prev" href="../input_files/">
+      
+      
+        <link rel="next" href="../basis_sets/">
+      
+      
+        
+          <link rel="alternate" href="../../../topics/options/" hreflang="en">
+        
+          <link rel="alternate" href="./" hreflang="cn">
+        
+      
+      
+      <link rel="icon" href="../../../assets/images/favicon.png">
+      <meta name="generator" content="mkdocs-1.6.1, mkdocs-material-9.7.7">
+    
+    
+      
+        <title>输入选项一览 - Direwolf User Manual</title>
+      
+    
+    
+      <link rel="stylesheet" href="../../../assets/stylesheets/main.ec1eaa64.min.css">
+      
+        
+        <link rel="stylesheet" href="../../../assets/stylesheets/palette.ab4e12ef.min.css">
+      
+      
+
+
+    
+    
+      
+    
+    
+      
+        
+        
+        <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+        <link rel="stylesheet" href="https://fonts.googleapis.com/css?family=Roboto:300,300i,400,400i,700,700i%7CRoboto+Mono:400,400i,700,700i&display=fallback">
+        <style>:root{--md-text-font:"Roboto";--md-code-font:"Roboto Mono"}</style>
+      
+    
+    
+      <link rel="stylesheet" href="../../../stylesheets/extra.css">
+    
+    <script>__md_scope=new URL("../../..",location),__md_hash=e=>[...e].reduce(((e,_)=>(e<<5)-e+_.charCodeAt(0)),0),__md_get=(e,_=localStorage,t=__md_scope)=>JSON.parse(_.getItem(t.pathname+"."+e)),__md_set=(e,_,t=localStorage,a=__md_scope)=>{try{t.setItem(a.pathname+"."+e,JSON.stringify(_))}catch(e){}}</script>
+    
+      
+
+    
+    
+  </head>
+  
+  
+    
+    
+      
+    
+    
+    
+    
+    <body dir="ltr" data-md-color-scheme="default" data-md-color-primary="blue" data-md-color-accent="indigo">
+  
+    
+    <input class="md-toggle" data-md-toggle="drawer" type="checkbox" id="__drawer" autocomplete="off">
+    <input class="md-toggle" data-md-toggle="search" type="checkbox" id="__search" autocomplete="off">
+    <label class="md-overlay" for="__drawer"></label>
+    <div data-md-component="skip">
+      
+        
+        <a href="#_1" class="md-skip">
+          跳转至
+        </a>
+      
+    </div>
+    <div data-md-component="announce">
+      
+    </div>
+    
+    
+      
+
+  
+
+<header class="md-header md-header--shadow" data-md-component="header">
+  <nav class="md-header__inner md-grid" aria-label="页眉">
+    <a href="../../" title="Direwolf User Manual" class="md-header__button md-logo" aria-label="Direwolf User Manual" data-md-component="logo">
+      
+  
+  <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M12 8a3 3 0 0 0 3-3 3 3 0 0 0-3-3 3 3 0 0 0-3 3 3 3 0 0 0 3 3m0 3.54C9.64 9.35 6.5 8 3 8v11c3.5 0 6.64 1.35 9 3.54 2.36-2.19 5.5-3.54 9-3.54V8c-3.5 0-6.64 1.35-9 3.54"/></svg>
+
+    </a>
+    <label class="md-header__button md-icon" for="__drawer">
+      
+      <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M3 6h18v2H3zm0 5h18v2H3zm0 5h18v2H3z"/></svg>
+    </label>
+    <div class="md-header__title" data-md-component="header-title">
+      <div class="md-header__ellipsis">
+        <div class="md-header__topic">
+          <span class="md-ellipsis">
+            Direwolf User Manual
+          </span>
+        </div>
+        <div class="md-header__topic" data-md-component="header-topic">
+          <span class="md-ellipsis">
+            
+              输入选项一览
+            
+          </span>
+        </div>
+      </div>
+    </div>
+    
+      
+        <form class="md-header__option" data-md-component="palette">
+  
+    
+    
+    
+    <input class="md-option" data-md-color-media="(prefers-color-scheme: light)" data-md-color-scheme="default" data-md-color-primary="blue" data-md-color-accent="indigo"  aria-hidden="true"  type="radio" name="__palette" id="__palette_0">
+    
+  
+    
+    
+    
+    <input class="md-option" data-md-color-media="(prefers-color-scheme: dark)" data-md-color-scheme="slate" data-md-color-primary="blue" data-md-color-accent="indigo"  aria-hidden="true"  type="radio" name="__palette" id="__palette_1">
+    
+  
+</form>
+      
+    
+    
+      <script>var palette=__md_get("__palette");if(palette&&palette.color){if("(prefers-color-scheme)"===palette.color.media){var media=matchMedia("(prefers-color-scheme: light)"),input=document.querySelector(media.matches?"[data-md-color-media='(prefers-color-scheme: light)']":"[data-md-color-media='(prefers-color-scheme: dark)']");palette.color.media=input.getAttribute("data-md-color-media"),palette.color.scheme=input.getAttribute("data-md-color-scheme"),palette.color.primary=input.getAttribute("data-md-color-primary"),palette.color.accent=input.getAttribute("data-md-color-accent")}for(var[key,value]of Object.entries(palette.color))document.body.setAttribute("data-md-color-"+key,value)}</script>
+    
+    
+      <div class="md-header__option">
+  <div class="md-select">
+    
+    <button class="md-header__button md-icon" aria-label="选择当前语言">
+      <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="m12.87 15.07-2.54-2.51.03-.03A17.5 17.5 0 0 0 14.07 6H17V4h-7V2H8v2H1v2h11.17C11.5 7.92 10.44 9.75 9 11.35 8.07 10.32 7.3 9.19 6.69 8h-2c.73 1.63 1.73 3.17 2.98 4.56l-5.09 5.02L4 19l5-5 3.11 3.11zM18.5 10h-2L12 22h2l1.12-3h4.75L21 22h2zm-2.62 7 1.62-4.33L19.12 17z"/></svg>
+    </button>
+    <div class="md-select__inner">
+      <ul class="md-select__list">
+        
+          <li class="md-select__item">
+            <a href="../../../topics/options/" hreflang="en" class="md-select__link">
+              English
+            </a>
+          </li>
+        
+          <li class="md-select__item">
+            <a href="./" hreflang="cn" class="md-select__link">
+              中文
+            </a>
+          </li>
+        
+      </ul>
+    </div>
+  </div>
+</div>
+    
+    
+      
+      
+        <label class="md-header__button md-icon" for="__search">
+          
+          <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M9.5 3A6.5 6.5 0 0 1 16 9.5c0 1.61-.59 3.09-1.56 4.23l.27.27h.79l5 5-1.5 1.5-5-5v-.79l-.27-.27A6.52 6.52 0 0 1 9.5 16 6.5 6.5 0 0 1 3 9.5 6.5 6.5 0 0 1 9.5 3m0 2C7 5 5 7 5 9.5S7 14 9.5 14 14 12 14 9.5 12 5 9.5 5"/></svg>
+        </label>
+        <div class="md-search" data-md-component="search" role="dialog">
+  <label class="md-search__overlay" for="__search"></label>
+  <div class="md-search__inner" role="search">
+    <form class="md-search__form" name="search">
+      <input type="text" class="md-search__input" name="query" aria-label="搜索" placeholder="搜索" autocapitalize="off" autocorrect="off" autocomplete="off" spellcheck="false" data-md-component="search-query" required>
+      <label class="md-search__icon md-icon" for="__search">
+        
+        <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M9.5 3A6.5 6.5 0 0 1 16 9.5c0 1.61-.59 3.09-1.56 4.23l.27.27h.79l5 5-1.5 1.5-5-5v-.79l-.27-.27A6.52 6.52 0 0 1 9.5 16 6.5 6.5 0 0 1 3 9.5 6.5 6.5 0 0 1 9.5 3m0 2C7 5 5 7 5 9.5S7 14 9.5 14 14 12 14 9.5 12 5 9.5 5"/></svg>
+        
+        <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M20 11v2H8l5.5 5.5-1.42 1.42L4.16 12l7.92-7.92L13.5 5.5 8 11z"/></svg>
+      </label>
+      <nav class="md-search__options" aria-label="查找">
+        
+        <button type="reset" class="md-search__icon md-icon" title="清空当前内容" aria-label="清空当前内容" tabindex="-1">
+          
+          <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M19 6.41 17.59 5 12 10.59 6.41 5 5 6.41 10.59 12 5 17.59 6.41 19 12 13.41 17.59 19 19 17.59 13.41 12z"/></svg>
+        </button>
+      </nav>
+      
+    </form>
+    <div class="md-search__output">
+      <div class="md-search__scrollwrap" tabindex="0" data-md-scrollfix>
+        <div class="md-search-result" data-md-component="search-result">
+          <div class="md-search-result__meta">
+            正在初始化搜索引擎
+          </div>
+          <ol class="md-search-result__list" role="presentation"></ol>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+      
+    
+    
+  </nav>
+  
+</header>
+    
+    <div class="md-container" data-md-component="container">
+      
+      
+        
+          
+        
+      
+      <main class="md-main" data-md-component="main">
+        <div class="md-main__inner md-grid">
+          
+            
+              
+              <div class="md-sidebar md-sidebar--primary" data-md-component="sidebar" data-md-type="navigation" >
+                <div class="md-sidebar__scrollwrap">
+                  <div class="md-sidebar__inner">
+                    
+
+
+
+<nav class="md-nav md-nav--primary" aria-label="导航栏" data-md-level="0">
+  <label class="md-nav__title" for="__drawer">
+    <a href="../../" title="Direwolf User Manual" class="md-nav__button md-logo" aria-label="Direwolf User Manual" data-md-component="logo">
+      
+  
+  <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M12 8a3 3 0 0 0 3-3 3 3 0 0 0-3-3 3 3 0 0 0-3 3 3 3 0 0 0 3 3m0 3.54C9.64 9.35 6.5 8 3 8v11c3.5 0 6.64 1.35 9 3.54 2.36-2.19 5.5-3.54 9-3.54V8c-3.5 0-6.64 1.35-9 3.54"/></svg>
+
+    </a>
+    Direwolf User Manual
+  </label>
+  
+  <ul class="md-nav__list" data-md-scrollfix>
+    
+      
+      
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    首页
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../contents/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    目录
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../install/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    安装
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../citation/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    引用
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    
+    
+    
+    
+      
+        
+        
+      
+    
+    
+    <li class="md-nav__item md-nav__item--section md-nav__item--nested">
+      
+        
+        
+          
+        
+        <input class="md-nav__toggle md-toggle md-toggle--indeterminate" type="checkbox" id="__nav_5" >
+        
+          
+          <label class="md-nav__link" for="__nav_5" id="__nav_5_label" tabindex="">
+            
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    实例
+  
+
+    
+  </span>
+  
+  
+
+            <span class="md-nav__icon md-icon"></span>
+          </label>
+        
+        <nav class="md-nav" data-md-level="1" aria-labelledby="__nav_5_label" aria-expanded="false">
+          <label class="md-nav__title" for="__nav_5">
+            <span class="md-nav__icon md-icon"></span>
+            
+  
+    实例
+  
+
+          </label>
+          <ul class="md-nav__list" data-md-scrollfix>
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../examples/01_energy/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    能量计算
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../examples/02_opt/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    结构优化 (OPT)
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../examples/03_transition_state/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    过渡态搜索
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../examples/04_excited_states/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    激发态计算
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../examples/05_freq_thermo/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    频率与热力学计算
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../examples/06_nmr/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    核磁计算
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+          </ul>
+        </nav>
+      
+    </li>
+  
+
+    
+      
+      
+  
+  
+    
+  
+  
+  
+    
+    
+    
+    
+      
+        
+        
+      
+    
+    
+    <li class="md-nav__item md-nav__item--active md-nav__item--section md-nav__item--nested">
+      
+        
+        
+        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_6" checked>
+        
+          
+          <label class="md-nav__link" for="__nav_6" id="__nav_6_label" tabindex="">
+            
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    专题
+  
+
+    
+  </span>
+  
+  
+
+            <span class="md-nav__icon md-icon"></span>
+          </label>
+        
+        <nav class="md-nav" data-md-level="1" aria-labelledby="__nav_6_label" aria-expanded="true">
+          <label class="md-nav__title" for="__nav_6">
+            <span class="md-nav__icon md-icon"></span>
+            
+  
+    专题
+  
+
+          </label>
+          <ul class="md-nav__list" data-md-scrollfix>
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../input_files/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    输入文件格式
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+    
+  
+  
+  
+    <li class="md-nav__item md-nav__item--active">
+      
+      <input class="md-nav__toggle md-toggle" type="checkbox" id="__toc">
+      
+      
+        
+      
+      
+        <label class="md-nav__link md-nav__link--active" for="__toc">
+          
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    输入选项一览
+  
+
+    
+  </span>
+  
+  
+
+          <span class="md-nav__icon md-icon"></span>
+        </label>
+      
+      <a href="./" class="md-nav__link md-nav__link--active">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    输入选项一览
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+      
+        
+
+<nav class="md-nav md-nav--secondary" aria-label="目录">
+  
+  
+  
+    
+  
+  
+    <label class="md-nav__title" for="__toc">
+      <span class="md-nav__icon md-icon"></span>
+      目录
+    </label>
+    <ul class="md-nav__list" data-md-component="toc" data-md-scrollfix>
+      
+        <li class="md-nav__item">
+  <a href="#molecule" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        &amp;molecule
+      
+    </span>
+  </a>
+  
+    <nav class="md-nav" aria-label="&amp;molecule">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#_2" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        体系
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#0508" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        基组（05、08）
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#06" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        方法（06）
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#scf-06" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        SCF 与精度（06）
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#_3" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        任务
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#_4" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        运行与输出
+      
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#opt0102" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        &amp;opt（01、02）
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#irc03" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        &amp;irc（03）
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#cosmo04" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        &amp;cosmo（04，写了这个块就开溶剂）
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#freq07" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        &amp;freq（07，写了这个块就做频率计算）
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#nmr" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        &amp;nmr
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#tddft09" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        &amp;tddft（09，激发态的选项都写在这里）
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#pointcharges" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        &amp;pointcharges
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#checkpoint" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        &amp;checkpoint
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#output" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        &amp;output
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#professional" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        &amp;professional（高级，不写就用默认）
+      
+    </span>
+  </a>
+  
+</li>
+      
+    </ul>
+  
+</nav>
+      
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../basis_sets/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    基组
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../functionals/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    泛函与精度
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../composite_3c/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    组合方法 (-3c)
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../scf_and_guess/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    SCF 与初猜
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../solvation/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    在溶剂中计算
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../ecp/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    含重元素分子 (赝势)
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../irc/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    反应路径 (IRC)
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../polarizability/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    极化率
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../output_files/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    输出文件
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+          </ul>
+        </nav>
+      
+    </li>
+  
+
+    
+  </ul>
+</nav>
+                  </div>
+                </div>
+              </div>
+            
+            
+              
+              <div class="md-sidebar md-sidebar--secondary" data-md-component="sidebar" data-md-type="toc" >
+                <div class="md-sidebar__scrollwrap">
+                  <div class="md-sidebar__inner">
+                    
+
+<nav class="md-nav md-nav--secondary" aria-label="目录">
+  
+  
+  
+    
+  
+  
+    <label class="md-nav__title" for="__toc">
+      <span class="md-nav__icon md-icon"></span>
+      目录
+    </label>
+    <ul class="md-nav__list" data-md-component="toc" data-md-scrollfix>
+      
+        <li class="md-nav__item">
+  <a href="#molecule" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        &amp;molecule
+      
+    </span>
+  </a>
+  
+    <nav class="md-nav" aria-label="&amp;molecule">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#_2" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        体系
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#0508" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        基组（05、08）
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#06" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        方法（06）
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#scf-06" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        SCF 与精度（06）
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#_3" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        任务
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#_4" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        运行与输出
+      
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#opt0102" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        &amp;opt（01、02）
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#irc03" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        &amp;irc（03）
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#cosmo04" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        &amp;cosmo（04，写了这个块就开溶剂）
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#freq07" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        &amp;freq（07，写了这个块就做频率计算）
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#nmr" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        &amp;nmr
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#tddft09" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        &amp;tddft（09，激发态的选项都写在这里）
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#pointcharges" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        &amp;pointcharges
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#checkpoint" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        &amp;checkpoint
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#output" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        &amp;output
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#professional" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        &amp;professional（高级，不写就用默认）
+      
+    </span>
+  </a>
+  
+</li>
+      
+    </ul>
+  
+</nav>
+                  </div>
+                </div>
+              </div>
+            
+          
+          
+            <div class="md-content" data-md-component="content">
+              
+              <article class="md-content__inner md-typeset">
+                
+                  
+
+
+
+<h1 id="_1">输入选项一览<a class="headerlink" href="#_1" title="Permanent link">&para;</a></h1>
+<p>输入文件由几个块组成。每个块里的选项都是可选的，不写就用默认值（写在括号里）。</p>
+<table>
+<thead>
+<tr>
+<th>块</th>
+<th>用途</th>
+<th>对应章节</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>&amp;molecule</code></td>
+<td>体系、基组、方法、SCF、任务、运行与输出</td>
+<td>全部</td>
+</tr>
+<tr>
+<td><code>&amp;atoms</code></td>
+<td>原子坐标</td>
+<td>全部</td>
+</tr>
+<tr>
+<td><code>&amp;opt</code></td>
+<td>几何优化、过渡态</td>
+<td>01、02</td>
+</tr>
+<tr>
+<td><code>&amp;irc</code></td>
+<td>反应路径</td>
+<td>03</td>
+</tr>
+<tr>
+<td><code>&amp;cosmo</code></td>
+<td>溶剂</td>
+<td>04</td>
+</tr>
+<tr>
+<td><code>&amp;freq</code></td>
+<td>热化学条件</td>
+<td>07</td>
+</tr>
+<tr>
+<td><code>&amp;nmr</code></td>
+<td>自旋-自旋耦合、NICS</td>
+<td>11</td>
+</tr>
+<tr>
+<td><code>&amp;tddft</code></td>
+<td>激发态</td>
+<td>09</td>
+</tr>
+<tr>
+<td><code>&amp;pointcharges</code></td>
+<td>外加点电荷（QM/MM）</td>
+<td></td>
+</tr>
+<tr>
+<td><code>&amp;checkpoint</code></td>
+<td>检查点读写</td>
+<td></td>
+</tr>
+<tr>
+<td><code>&amp;output</code></td>
+<td>RESP 电荷、cube、Molden 文件</td>
+<td>13</td>
+</tr>
+<tr>
+<td><code>&amp;professional</code></td>
+<td>高级性能与调试选项</td>
+<td></td>
+</tr>
+</tbody>
+</table>
+<h2 id="molecule">&amp;molecule<a class="headerlink" href="#molecule" title="Permanent link">&para;</a></h2>
+<h3 id="_2">体系<a class="headerlink" href="#_2" title="Permanent link">&para;</a></h3>
+<table>
+<thead>
+<tr>
+<th>选项</th>
+<th>含义</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>ncenters</code></td>
+<td>原子数</td>
+</tr>
+<tr>
+<td><code>imult</code> (1)</td>
+<td>自旋多重度 2S+1</td>
+</tr>
+<tr>
+<td><code>icharge</code> (0)</td>
+<td>总电荷</td>
+</tr>
+<tr>
+<td><code>unit</code></td>
+<td>坐标单位</td>
+</tr>
+<tr>
+<td><code>xyzfile</code></td>
+<td>从 xyz 文件读坐标，代替 <code>&amp;atoms</code></td>
+</tr>
+</tbody>
+</table>
+<h3 id="0508">基组（05、08）<a class="headerlink" href="#0508" title="Permanent link">&para;</a></h3>
+<table>
+<thead>
+<tr>
+<th>选项</th>
+<th>含义</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>baselabel</code></td>
+<td>全局基组</td>
+</tr>
+<tr>
+<td><code>ecplabel</code></td>
+<td>全局赝势，不写则与基组同名</td>
+</tr>
+<tr>
+<td><code>basedir</code></td>
+<td>基组数据目录</td>
+</tr>
+<tr>
+<td><code>spherical</code></td>
+<td>球谐（真）或笛卡尔（假）基函数</td>
+</tr>
+</tbody>
+</table>
+<h3 id="06">方法（06）<a class="headerlink" href="#06" title="Permanent link">&para;</a></h3>
+<table>
+<thead>
+<tr>
+<th>选项</th>
+<th>含义</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>functional</code></td>
+<td>泛函，如 <code>'B3LYP'</code>、<code>'WB97M-V'</code>、<code>'R2SCAN-3c'</code>、<code>'HF'</code></td>
+</tr>
+<tr>
+<td><code>J</code></td>
+<td>库仑项：<code>'exact'</code> 或 <code>'RI'</code></td>
+</tr>
+<tr>
+<td><code>K</code></td>
+<td>交换项：<code>'exact'</code>、<code>'RI'</code>、<code>'cosx'</code>（<code>J='RI' K='cosx'</code> 即 RIJCOSX）</td>
+</tr>
+<tr>
+<td><code>ri_aux_basis</code></td>
+<td>RI 辅助基组，不写则自动生成</td>
+</tr>
+<tr>
+<td><code>uks</code></td>
+<td>开壳层用非限制方法</td>
+</tr>
+<tr>
+<td><code>vv10_nonself</code></td>
+<td>VV10 非局域相关放在 SCF 之后算一次</td>
+</tr>
+<tr>
+<td><code>polar_omega</code></td>
+<td>动态极化率的频率，如 <code>'0.05, 589nm'</code></td>
+</tr>
+</tbody>
+</table>
+<h3 id="scf-06">SCF 与精度（06）<a class="headerlink" href="#scf-06" title="Permanent link">&para;</a></h3>
+<table>
+<thead>
+<tr>
+<th>选项</th>
+<th>含义</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>scf_conv</code> (<code>'regular'</code>)</td>
+<td>收敛档：<code>regular</code>（dE 1e-6）、<code>fine</code>（1e-8）、<code>tight</code>（1e-9）。带力的计算默认至少 <code>fine</code></td>
+</tr>
+<tr>
+<td><code>guess</code> (<code>'harris'</code>)</td>
+<td>SCF 初猜：<code>harris</code>（原子密度叠加，默认）、<code>gwh</code>、<code>read</code>（读 Molden 文件里的轨道）</td>
+</tr>
+<tr>
+<td><code>guess_file</code></td>
+<td><code>guess = 'read'</code> 时读的文件，不写则是输入文件前缀加 <code>.molden</code></td>
+</tr>
+<tr>
+<td><code>newton_cg</code></td>
+<td>牛顿-CG 收尾的起始圈数：不写为自动（DIIS 不收敛时切换，最迟第 64 圈），0 为不用</td>
+</tr>
+<tr>
+<td><code>stability</code></td>
+<td>波函数稳定性：0 关，1 检查并报告，2 检查并跟随到更低解</td>
+</tr>
+</tbody>
+</table>
+<h3 id="_3">任务<a class="headerlink" href="#_3" title="Permanent link">&para;</a></h3>
+<table>
+<thead>
+<tr>
+<th>选项</th>
+<th>含义</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>runtype</code></td>
+<td>任务，可组合，如 <code>'opt, freq'</code>、<code>'nmr'</code>、<code>'irc'</code></td>
+</tr>
+<tr>
+<td><code>calc_force</code></td>
+<td>同时算解析核梯度</td>
+</tr>
+</tbody>
+</table>
+<h3 id="_4">运行与输出<a class="headerlink" href="#_4" title="Permanent link">&para;</a></h3>
+<table>
+<thead>
+<tr>
+<th>选项</th>
+<th>含义</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>n_threads</code></td>
+<td>线程数，不写为单核</td>
+</tr>
+<tr>
+<td><code>mem_cap_gb</code></td>
+<td>内存预算 GB，0 为自动</td>
+</tr>
+<tr>
+<td><code>estimate_only</code></td>
+<td>只估内存，不算</td>
+</tr>
+<tr>
+<td><code>verbose</code> (1)</td>
+<td>0 只写结果；1 日志写进输出文件；2 调试，含各部分计时</td>
+</tr>
+</tbody>
+</table>
+<h2 id="opt0102">&amp;opt（01、02）<a class="headerlink" href="#opt0102" title="Permanent link">&para;</a></h2>
+<table>
+<thead>
+<tr>
+<th>选项</th>
+<th>含义</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>max_steps</code> (100)</td>
+<td>最大步数</td>
+</tr>
+<tr>
+<td><code>convergence</code> (0)</td>
+<td>收敛档：-1 宽、0 正常、1 严</td>
+</tr>
+<tr>
+<td><code>max_force</code>、<code>rms_force</code>、<code>max_disp</code>、<code>rms_disp</code>、<code>energy_change</code></td>
+<td>单项收敛阈值，写了就代替档位值</td>
+</tr>
+<tr>
+<td><code>max_step_size</code> (0.3)</td>
+<td>初始信赖半径，bohr</td>
+</tr>
+<tr>
+<td><code>coord</code> (<code>'ric'</code>)</td>
+<td>坐标类型</td>
+</tr>
+<tr>
+<td><code>restart</code> (开)</td>
+<td>存在 <code>&lt;名&gt;.opt.xyz</code> 时续算</td>
+</tr>
+<tr>
+<td><code>write_ric</code></td>
+<td>把内坐标写成 <code>&lt;名&gt;.ric</code></td>
+</tr>
+<tr>
+<td><code>constraints</code></td>
+<td>固定或扫描：<code>'bond 1 2; angle 3 1 2 109.5; dihedral 4 3 1 2 60'</code></td>
+</tr>
+<tr>
+<td><code>hessian</code> (<code>'model'</code>)</td>
+<td>初始 Hessian：<code>model</code>、<code>calc</code>（解析）、<code>read</code>、<code>xtb</code></td>
+</tr>
+<tr>
+<td><code>hessian_file</code></td>
+<td>读入的初始 Hessian 文件</td>
+</tr>
+<tr>
+<td><code>recomp_hess</code> (0)</td>
+<td>重算 Hessian：<code>first</code>、<code>all</code> 或每 N 步</td>
+</tr>
+<tr>
+<td><code>hess_recalc</code></td>
+<td>重算用的来源：<code>calc</code> 或 <code>xtb</code></td>
+</tr>
+<tr>
+<td><code>xtb_method</code> (<code>'gfn2'</code>)、<code>xtb_cmd</code>、<code>xtb_args</code></td>
+<td>xtb 的方法、可执行文件、附加参数</td>
+</tr>
+<tr>
+<td><code>ts</code></td>
+<td>过渡态搜索</td>
+</tr>
+<tr>
+<td><code>ts_hess_every</code></td>
+<td>过渡态的 Hessian 重算间隔</td>
+</tr>
+<tr>
+<td><code>ts_follow</code></td>
+<td>过渡态要爬的运动，如 <code>'bond 1 2; bond 3 4'</code></td>
+</tr>
+<tr>
+<td><code>fragment</code>、<code>embed</code>、<code>prerelax</code>、<code>frag_charges</code>、<code>frag_mults</code></td>
+<td>多片段体系的优化</td>
+</tr>
+</tbody>
+</table>
+<h2 id="irc03">&amp;irc（03）<a class="headerlink" href="#irc03" title="Permanent link">&para;</a></h2>
+<table>
+<thead>
+<tr>
+<th>选项</th>
+<th>含义</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>direction</code> (<code>'both'</code>)</td>
+<td><code>both</code>、<code>forward</code>、<code>backward</code></td>
+</tr>
+<tr>
+<td><code>step</code> (0.10)</td>
+<td>每点弧长，amu^½ bohr</td>
+</tr>
+<tr>
+<td><code>max_points</code> (50)</td>
+<td>每个方向的点数</td>
+</tr>
+<tr>
+<td><code>recomp_hess</code> (5)</td>
+<td>每 N 个点算一次解析 Hessian，0 为只在过渡态算</td>
+</tr>
+<tr>
+<td><code>max_force</code> (3e-4)</td>
+<td>梯度最大值低于它就停</td>
+</tr>
+<tr>
+<td><code>bond_order_change</code>、<code>corrector</code></td>
+<td>键级变化判据；校正步开关</td>
+</tr>
+</tbody>
+</table>
+<h2 id="cosmo04">&amp;cosmo（04，写了这个块就开溶剂）<a class="headerlink" href="#cosmo04" title="Permanent link">&para;</a></h2>
+<table>
+<thead>
+<tr>
+<th>选项</th>
+<th>含义</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>solvent</code></td>
+<td>溶剂名</td>
+</tr>
+<tr>
+<td><code>epsilon</code> (78.4)</td>
+<td>介电常数，写了 <code>solvent</code> 则忽略</td>
+</tr>
+<tr>
+<td><code>smd</code></td>
+<td>用 SMD</td>
+</tr>
+<tr>
+<td><code>convention</code> (<code>'cosmo'</code>)</td>
+<td><code>cosmo</code> 或 <code>cpcm</code></td>
+</tr>
+<tr>
+<td><code>radii_scale</code> (1.2)</td>
+<td>空腔半径系数</td>
+</tr>
+<tr>
+<td><code>avg_area</code></td>
+<td>表面小块面积 Å²（默认 0.3；核磁默认 0.1）</td>
+</tr>
+<tr>
+<td><code>sigma_rav</code>、<code>cavity_type</code>、<code>rsolv</code>、<code>ks_nseg</code>、<code>ks_nface</code></td>
+<td>空腔与 σ 平均的细节</td>
+</tr>
+<tr>
+<td><code>on</code></td>
+<td>写 <code>on = .false.</code> 可关掉溶剂</td>
+</tr>
+</tbody>
+</table>
+<h2 id="freq07">&amp;freq（07，写了这个块就做频率计算）<a class="headerlink" href="#freq07" title="Permanent link">&para;</a></h2>
+<table>
+<thead>
+<tr>
+<th>选项</th>
+<th>含义</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>temperature</code> (298.15)</td>
+<td>温度 K</td>
+</tr>
+<tr>
+<td><code>pressure</code> (1)</td>
+<td>压强 atm</td>
+</tr>
+<tr>
+<td><code>concentration</code></td>
+<td>浓度 mol/L，写了就代替压强，取该浓度的标准态</td>
+</tr>
+</tbody>
+</table>
+<h2 id="nmr">&amp;nmr<a class="headerlink" href="#nmr" title="Permanent link">&para;</a></h2>
+<table>
+<thead>
+<tr>
+<th>选项</th>
+<th>含义</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>jcoupling</code></td>
+<td>自旋-自旋耦合常数</td>
+</tr>
+<tr>
+<td><code>jcoupling_terms</code>(<code>'all'</code>)</td>
+<td>要算的耦合项</td>
+</tr>
+<tr>
+<td><code>jcoupling_atoms</code>(<code>'all'</code>)</td>
+<td>要算的原子对</td>
+</tr>
+<tr>
+<td><code>nics</code></td>
+<td>核独立化学位移：<code>'rings'</code>（所有环）或 <code>'x y z; x y z'</code>（探针点，Å）</td>
+</tr>
+</tbody>
+</table>
+<h2 id="tddft09">&amp;tddft（09，激发态的选项都写在这里）<a class="headerlink" href="#tddft09" title="Permanent link">&para;</a></h2>
+<p><code>nroots</code> (5)、<code>triplets</code>、<code>tda</code>、<code>robust</code>、<code>eps_opt</code> (1.78)、<code>cube</code>、<code>nto</code>、<code>nto_cube</code>。</p>
+<h2 id="pointcharges">&amp;pointcharges<a class="headerlink" href="#pointcharges" title="Permanent link">&para;</a></h2>
+<p><code>npc</code>、<code>pc_q</code>、<code>pc_x</code>、<code>pc_y</code>、<code>pc_z</code>。</p>
+<h2 id="checkpoint">&amp;checkpoint<a class="headerlink" href="#checkpoint" title="Permanent link">&para;</a></h2>
+<p><code>chk_read</code>、<code>chk_write</code>、<code>chk_file</code>。</p>
+<h2 id="output">&amp;output<a class="headerlink" href="#output" title="Permanent link">&para;</a></h2>
+<table>
+<thead>
+<tr>
+<th>选项</th>
+<th>含义</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>resp_charges_on</code> (开)</td>
+<td>输出 RESP 电荷</td>
+</tr>
+<tr>
+<td><code>cube</code></td>
+<td>输出 cube：<code>'den, esp, diff:1, hole:1'</code></td>
+</tr>
+<tr>
+<td><code>write_molden</code> (开)</td>
+<td>写 Molden 文件（轨道），写 <code>.false.</code> 关掉</td>
+</tr>
+<tr>
+<td><code>molden_file</code></td>
+<td>写入的路径，不写则用输入文件名加 <code>.molden</code></td>
+</tr>
+</tbody>
+</table>
+<h2 id="professional">&amp;professional（高级，不写就用默认）<a class="headerlink" href="#professional" title="Permanent link">&para;</a></h2>
+<p>算法选项：</p>
+<table>
+<thead>
+<tr>
+<th>选项</th>
+<th>含义</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>diis_window</code> (10；含 57–80、89–112 号元素时 15)</td>
+<td>DIIS 历史个数</td>
+</tr>
+<tr>
+<td><code>canonical</code> (1)</td>
+<td>牛顿收尾后重新对角化，使轨道成为 Fock 矩阵的本征向量。写 0 关闭；关闭后 Hessian 和 TDDFT 的结果会错</td>
+</tr>
+<tr>
+<td><code>level_shift</code></td>
+<td>能级移动，Ha</td>
+</tr>
+<tr>
+<td><code>incremental_fock</code></td>
+<td>增量 Fock 开关</td>
+</tr>
+<tr>
+<td><code>xc_grid_tier</code></td>
+<td>XC 格点档：<code>'LO'</code>、<code>'REGULAR'</code>、<code>'HIGH'</code></td>
+</tr>
+<tr>
+<td><code>p86_vwn</code></td>
+<td>P86 的相关部分用 VWN 约定</td>
+</tr>
+</tbody>
+</table>
+<p>性能选项：<code>grid_cache</code>、<code>xc_shellpair</code>、<code>xc_pscreen</code>、<code>xc_incr</code>、<code>force_df_direct</code>、<code>force_df_store</code>、<code>force_df_force_direct</code>、<code>vv10_radial</code>、<code>vv10_angular</code>、<code>vv10_rcut</code>、<code>vv10_rhocut</code>、<code>cosx_hi_level</code>、<code>cosx_md_level</code>、<code>cosx_lo_level</code>（COSX 三档格点，1 更粗、2 默认、3 更细）。</p>
+
+
+
+
+
+
+
+
+
+
+
+
+                
+              </article>
+            </div>
+          
+          
+<script>var target=document.getElementById(location.hash.slice(1));target&&target.name&&(target.checked=target.name.startsWith("__tabbed_"))</script>
+        </div>
+        
+          <button type="button" class="md-top md-icon" data-md-component="top" hidden>
+  
+  <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M13 20h-2V8l-5.5 5.5-1.42-1.42L12 4.16l7.92 7.92-1.42 1.42L13 8z"/></svg>
+  回到页面顶部
+</button>
+        
+      </main>
+      
+        <footer class="md-footer">
+  
+  <div class="md-footer-meta md-typeset">
+    <div class="md-footer-meta__inner md-grid">
+      <div class="md-copyright">
+  
+  
+    Made with
+    <a href="https://squidfunk.github.io/mkdocs-material/" target="_blank" rel="noopener">
+      Material for MkDocs
+    </a>
+  
+</div>
+      
+    </div>
+  </div>
+</footer>
+      
+    </div>
+    <div class="md-dialog" data-md-component="dialog">
+      <div class="md-dialog__inner md-typeset"></div>
+    </div>
+    
+    
+    
+      
+      
+      <script id="__config" type="application/json">{"annotate": null, "base": "../../..", "features": ["navigation.top", "navigation.expand", "navigation.sections", "search.highlight", "content.code.copy", "content.action.view"], "search": "../../../assets/javascripts/workers/search.2c215733.min.js", "tags": null, "translations": {"clipboard.copied": "\u5df2\u590d\u5236", "clipboard.copy": "\u590d\u5236", "search.result.more.one": "\u5728\u8be5\u9875\u4e0a\u8fd8\u6709 1 \u4e2a\u7b26\u5408\u6761\u4ef6\u7684\u7ed3\u679c", "search.result.more.other": "\u5728\u8be5\u9875\u4e0a\u8fd8\u6709 # \u4e2a\u7b26\u5408\u6761\u4ef6\u7684\u7ed3\u679c", "search.result.none": "\u6ca1\u6709\u627e\u5230\u7b26\u5408\u6761\u4ef6\u7684\u7ed3\u679c", "search.result.one": "\u627e\u5230 1 \u4e2a\u7b26\u5408\u6761\u4ef6\u7684\u7ed3\u679c", "search.result.other": "# \u4e2a\u7b26\u5408\u6761\u4ef6\u7684\u7ed3\u679c", "search.result.placeholder": "\u952e\u5165\u4ee5\u5f00\u59cb\u641c\u7d22", "search.result.term.missing": "\u7f3a\u5c11", "select.version": "\u9009\u62e9\u5f53\u524d\u7248\u672c"}, "version": null}</script>
+    
+    
+      <script src="../../../assets/javascripts/bundle.d7400e89.min.js"></script>
+      
+    
+  </body>
+</html>

@@ -1,0 +1,1573 @@
+
+<!doctype html>
+<html lang="en" class="no-js">
+  <head>
+    
+      <meta charset="utf-8">
+      <meta name="viewport" content="width=device-width,initial-scale=1">
+      
+      
+      
+      
+        <link rel="prev" href="../01_energy/">
+      
+      
+        <link rel="next" href="../03_transition_state/">
+      
+      
+        
+          <link rel="alternate" href="./" hreflang="en">
+        
+          <link rel="alternate" href="../../cn/examples/02_opt/" hreflang="cn">
+        
+      
+      
+      <link rel="icon" href="../../assets/images/favicon.png">
+      <meta name="generator" content="mkdocs-1.6.1, mkdocs-material-9.7.7">
+    
+    
+      
+        <title>Geometry optimization (OPT) - Direwolf User Manual</title>
+      
+    
+    
+      <link rel="stylesheet" href="../../assets/stylesheets/main.ec1eaa64.min.css">
+      
+        
+        <link rel="stylesheet" href="../../assets/stylesheets/palette.ab4e12ef.min.css">
+      
+      
+
+
+    
+    
+      
+    
+    
+      
+        
+        
+        <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+        <link rel="stylesheet" href="https://fonts.googleapis.com/css?family=Roboto:300,300i,400,400i,700,700i%7CRoboto+Mono:400,400i,700,700i&display=fallback">
+        <style>:root{--md-text-font:"Roboto";--md-code-font:"Roboto Mono"}</style>
+      
+    
+    
+      <link rel="stylesheet" href="../../stylesheets/extra.css">
+    
+    <script>__md_scope=new URL("../..",location),__md_hash=e=>[...e].reduce(((e,_)=>(e<<5)-e+_.charCodeAt(0)),0),__md_get=(e,_=localStorage,t=__md_scope)=>JSON.parse(_.getItem(t.pathname+"."+e)),__md_set=(e,_,t=localStorage,a=__md_scope)=>{try{t.setItem(a.pathname+"."+e,JSON.stringify(_))}catch(e){}}</script>
+    
+      
+
+    
+    
+  </head>
+  
+  
+    
+    
+      
+    
+    
+    
+    
+    <body dir="ltr" data-md-color-scheme="default" data-md-color-primary="blue" data-md-color-accent="indigo">
+  
+    
+    <input class="md-toggle" data-md-toggle="drawer" type="checkbox" id="__drawer" autocomplete="off">
+    <input class="md-toggle" data-md-toggle="search" type="checkbox" id="__search" autocomplete="off">
+    <label class="md-overlay" for="__drawer"></label>
+    <div data-md-component="skip">
+      
+        
+        <a href="#geometry-optimization-opt" class="md-skip">
+          Skip to content
+        </a>
+      
+    </div>
+    <div data-md-component="announce">
+      
+    </div>
+    
+    
+      
+
+  
+
+<header class="md-header md-header--shadow" data-md-component="header">
+  <nav class="md-header__inner md-grid" aria-label="Header">
+    <a href="../.." title="Direwolf User Manual" class="md-header__button md-logo" aria-label="Direwolf User Manual" data-md-component="logo">
+      
+  
+  <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M12 8a3 3 0 0 0 3-3 3 3 0 0 0-3-3 3 3 0 0 0-3 3 3 3 0 0 0 3 3m0 3.54C9.64 9.35 6.5 8 3 8v11c3.5 0 6.64 1.35 9 3.54 2.36-2.19 5.5-3.54 9-3.54V8c-3.5 0-6.64 1.35-9 3.54"/></svg>
+
+    </a>
+    <label class="md-header__button md-icon" for="__drawer">
+      
+      <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M3 6h18v2H3zm0 5h18v2H3zm0 5h18v2H3z"/></svg>
+    </label>
+    <div class="md-header__title" data-md-component="header-title">
+      <div class="md-header__ellipsis">
+        <div class="md-header__topic">
+          <span class="md-ellipsis">
+            Direwolf User Manual
+          </span>
+        </div>
+        <div class="md-header__topic" data-md-component="header-topic">
+          <span class="md-ellipsis">
+            
+              Geometry optimization (OPT)
+            
+          </span>
+        </div>
+      </div>
+    </div>
+    
+      
+        <form class="md-header__option" data-md-component="palette">
+  
+    
+    
+    
+    <input class="md-option" data-md-color-media="(prefers-color-scheme: light)" data-md-color-scheme="default" data-md-color-primary="blue" data-md-color-accent="indigo"  aria-hidden="true"  type="radio" name="__palette" id="__palette_0">
+    
+  
+    
+    
+    
+    <input class="md-option" data-md-color-media="(prefers-color-scheme: dark)" data-md-color-scheme="slate" data-md-color-primary="blue" data-md-color-accent="indigo"  aria-hidden="true"  type="radio" name="__palette" id="__palette_1">
+    
+  
+</form>
+      
+    
+    
+      <script>var palette=__md_get("__palette");if(palette&&palette.color){if("(prefers-color-scheme)"===palette.color.media){var media=matchMedia("(prefers-color-scheme: light)"),input=document.querySelector(media.matches?"[data-md-color-media='(prefers-color-scheme: light)']":"[data-md-color-media='(prefers-color-scheme: dark)']");palette.color.media=input.getAttribute("data-md-color-media"),palette.color.scheme=input.getAttribute("data-md-color-scheme"),palette.color.primary=input.getAttribute("data-md-color-primary"),palette.color.accent=input.getAttribute("data-md-color-accent")}for(var[key,value]of Object.entries(palette.color))document.body.setAttribute("data-md-color-"+key,value)}</script>
+    
+    
+      <div class="md-header__option">
+  <div class="md-select">
+    
+    <button class="md-header__button md-icon" aria-label="Select language">
+      <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="m12.87 15.07-2.54-2.51.03-.03A17.5 17.5 0 0 0 14.07 6H17V4h-7V2H8v2H1v2h11.17C11.5 7.92 10.44 9.75 9 11.35 8.07 10.32 7.3 9.19 6.69 8h-2c.73 1.63 1.73 3.17 2.98 4.56l-5.09 5.02L4 19l5-5 3.11 3.11zM18.5 10h-2L12 22h2l1.12-3h4.75L21 22h2zm-2.62 7 1.62-4.33L19.12 17z"/></svg>
+    </button>
+    <div class="md-select__inner">
+      <ul class="md-select__list">
+        
+          <li class="md-select__item">
+            <a href="./" hreflang="en" class="md-select__link">
+              English
+            </a>
+          </li>
+        
+          <li class="md-select__item">
+            <a href="../../cn/examples/02_opt/" hreflang="cn" class="md-select__link">
+              中文
+            </a>
+          </li>
+        
+      </ul>
+    </div>
+  </div>
+</div>
+    
+    
+      
+      
+        <label class="md-header__button md-icon" for="__search">
+          
+          <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M9.5 3A6.5 6.5 0 0 1 16 9.5c0 1.61-.59 3.09-1.56 4.23l.27.27h.79l5 5-1.5 1.5-5-5v-.79l-.27-.27A6.52 6.52 0 0 1 9.5 16 6.5 6.5 0 0 1 3 9.5 6.5 6.5 0 0 1 9.5 3m0 2C7 5 5 7 5 9.5S7 14 9.5 14 14 12 14 9.5 12 5 9.5 5"/></svg>
+        </label>
+        <div class="md-search" data-md-component="search" role="dialog">
+  <label class="md-search__overlay" for="__search"></label>
+  <div class="md-search__inner" role="search">
+    <form class="md-search__form" name="search">
+      <input type="text" class="md-search__input" name="query" aria-label="Search" placeholder="Search" autocapitalize="off" autocorrect="off" autocomplete="off" spellcheck="false" data-md-component="search-query" required>
+      <label class="md-search__icon md-icon" for="__search">
+        
+        <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M9.5 3A6.5 6.5 0 0 1 16 9.5c0 1.61-.59 3.09-1.56 4.23l.27.27h.79l5 5-1.5 1.5-5-5v-.79l-.27-.27A6.52 6.52 0 0 1 9.5 16 6.5 6.5 0 0 1 3 9.5 6.5 6.5 0 0 1 9.5 3m0 2C7 5 5 7 5 9.5S7 14 9.5 14 14 12 14 9.5 12 5 9.5 5"/></svg>
+        
+        <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M20 11v2H8l5.5 5.5-1.42 1.42L4.16 12l7.92-7.92L13.5 5.5 8 11z"/></svg>
+      </label>
+      <nav class="md-search__options" aria-label="Search">
+        
+        <button type="reset" class="md-search__icon md-icon" title="Clear" aria-label="Clear" tabindex="-1">
+          
+          <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M19 6.41 17.59 5 12 10.59 6.41 5 5 6.41 10.59 12 5 17.59 6.41 19 12 13.41 17.59 19 19 17.59 13.41 12z"/></svg>
+        </button>
+      </nav>
+      
+    </form>
+    <div class="md-search__output">
+      <div class="md-search__scrollwrap" tabindex="0" data-md-scrollfix>
+        <div class="md-search-result" data-md-component="search-result">
+          <div class="md-search-result__meta">
+            Initializing search
+          </div>
+          <ol class="md-search-result__list" role="presentation"></ol>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+      
+    
+    
+  </nav>
+  
+</header>
+    
+    <div class="md-container" data-md-component="container">
+      
+      
+        
+          
+        
+      
+      <main class="md-main" data-md-component="main">
+        <div class="md-main__inner md-grid">
+          
+            
+              
+              <div class="md-sidebar md-sidebar--primary" data-md-component="sidebar" data-md-type="navigation" >
+                <div class="md-sidebar__scrollwrap">
+                  <div class="md-sidebar__inner">
+                    
+
+
+
+<nav class="md-nav md-nav--primary" aria-label="Navigation" data-md-level="0">
+  <label class="md-nav__title" for="__drawer">
+    <a href="../.." title="Direwolf User Manual" class="md-nav__button md-logo" aria-label="Direwolf User Manual" data-md-component="logo">
+      
+  
+  <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M12 8a3 3 0 0 0 3-3 3 3 0 0 0-3-3 3 3 0 0 0-3 3 3 3 0 0 0 3 3m0 3.54C9.64 9.35 6.5 8 3 8v11c3.5 0 6.64 1.35 9 3.54 2.36-2.19 5.5-3.54 9-3.54V8c-3.5 0-6.64 1.35-9 3.54"/></svg>
+
+    </a>
+    Direwolf User Manual
+  </label>
+  
+  <ul class="md-nav__list" data-md-scrollfix>
+    
+      
+      
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../.." class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Home
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../contents/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Contents
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../install/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Installation
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../citation/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Citation
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+    
+      
+      
+  
+  
+    
+  
+  
+  
+    
+    
+    
+    
+      
+        
+        
+      
+    
+    
+    <li class="md-nav__item md-nav__item--active md-nav__item--section md-nav__item--nested">
+      
+        
+        
+        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_5" checked>
+        
+          
+          <label class="md-nav__link" for="__nav_5" id="__nav_5_label" tabindex="">
+            
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Examples
+  
+
+    
+  </span>
+  
+  
+
+            <span class="md-nav__icon md-icon"></span>
+          </label>
+        
+        <nav class="md-nav" data-md-level="1" aria-labelledby="__nav_5_label" aria-expanded="true">
+          <label class="md-nav__title" for="__nav_5">
+            <span class="md-nav__icon md-icon"></span>
+            
+  
+    Examples
+  
+
+          </label>
+          <ul class="md-nav__list" data-md-scrollfix>
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../01_energy/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Energy calculation
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+    
+  
+  
+  
+    <li class="md-nav__item md-nav__item--active">
+      
+      <input class="md-nav__toggle md-toggle" type="checkbox" id="__toc">
+      
+      
+        
+      
+      
+        <label class="md-nav__link md-nav__link--active" for="__toc">
+          
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Geometry optimization (OPT)
+  
+
+    
+  </span>
+  
+  
+
+          <span class="md-nav__icon md-icon"></span>
+        </label>
+      
+      <a href="./" class="md-nav__link md-nav__link--active">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Geometry optimization (OPT)
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+      
+        
+
+<nav class="md-nav md-nav--secondary" aria-label="Table of contents">
+  
+  
+  
+    
+  
+  
+    <label class="md-nav__title" for="__toc">
+      <span class="md-nav__icon md-icon"></span>
+      Table of contents
+    </label>
+    <ul class="md-nav__list" data-md-component="toc" data-md-scrollfix>
+      
+        <li class="md-nav__item">
+  <a href="#most-common-optimize-a-molecule" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Most common: optimize a molecule
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#optimize-and-then-compute-frequencies" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Optimize and then compute frequencies
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#resuming-an-interrupted-optimization" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Resuming an interrupted optimization
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#freezing-some-atoms" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Freezing some atoms
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#constraining-a-bond-length-bond-angle-or-dihedral" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Constraining a bond length, bond angle, or dihedral
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#scanning-a-bond-length" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Scanning a bond length
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#tighter-convergence" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Tighter convergence
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#too-many-optimization-steps-seeding-a-better-hessian" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Too many optimization steps: seeding a better Hessian
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#more-options-opt" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        More options (&amp;opt)
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#examples-in-this-chapter" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Examples in this chapter
+      
+    </span>
+  </a>
+  
+</li>
+      
+    </ul>
+  
+</nav>
+      
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../03_transition_state/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Transition-state search
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../04_excited_states/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Excited-state calculations
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../05_freq_thermo/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Frequencies and thermochemistry
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../06_nmr/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    NMR calculations
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+          </ul>
+        </nav>
+      
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    
+    
+    
+    
+      
+        
+        
+      
+    
+    
+    <li class="md-nav__item md-nav__item--section md-nav__item--nested">
+      
+        
+        
+          
+        
+        <input class="md-nav__toggle md-toggle md-toggle--indeterminate" type="checkbox" id="__nav_6" >
+        
+          
+          <label class="md-nav__link" for="__nav_6" id="__nav_6_label" tabindex="">
+            
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Topics
+  
+
+    
+  </span>
+  
+  
+
+            <span class="md-nav__icon md-icon"></span>
+          </label>
+        
+        <nav class="md-nav" data-md-level="1" aria-labelledby="__nav_6_label" aria-expanded="false">
+          <label class="md-nav__title" for="__nav_6">
+            <span class="md-nav__icon md-icon"></span>
+            
+  
+    Topics
+  
+
+          </label>
+          <ul class="md-nav__list" data-md-scrollfix>
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../topics/input_files/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Input file format
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../topics/options/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Input option reference
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../topics/basis_sets/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Basis sets
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../topics/functionals/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Functionals and accuracy
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../topics/composite_3c/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Composite methods (-3c)
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../topics/scf_and_guess/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    SCF: convergence, initial guess, and stability
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../topics/solvation/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Calculations in solvent
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../topics/ecp/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Heavy-element molecules (pseudopotentials)
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../topics/irc/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Reaction path (IRC)
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../topics/polarizability/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Polarizability
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../topics/output_files/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Output files: RESP charges, cube, Molden, checkpoints
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+          </ul>
+        </nav>
+      
+    </li>
+  
+
+    
+  </ul>
+</nav>
+                  </div>
+                </div>
+              </div>
+            
+            
+              
+              <div class="md-sidebar md-sidebar--secondary" data-md-component="sidebar" data-md-type="toc" >
+                <div class="md-sidebar__scrollwrap">
+                  <div class="md-sidebar__inner">
+                    
+
+<nav class="md-nav md-nav--secondary" aria-label="Table of contents">
+  
+  
+  
+    
+  
+  
+    <label class="md-nav__title" for="__toc">
+      <span class="md-nav__icon md-icon"></span>
+      Table of contents
+    </label>
+    <ul class="md-nav__list" data-md-component="toc" data-md-scrollfix>
+      
+        <li class="md-nav__item">
+  <a href="#most-common-optimize-a-molecule" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Most common: optimize a molecule
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#optimize-and-then-compute-frequencies" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Optimize and then compute frequencies
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#resuming-an-interrupted-optimization" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Resuming an interrupted optimization
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#freezing-some-atoms" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Freezing some atoms
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#constraining-a-bond-length-bond-angle-or-dihedral" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Constraining a bond length, bond angle, or dihedral
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#scanning-a-bond-length" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Scanning a bond length
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#tighter-convergence" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Tighter convergence
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#too-many-optimization-steps-seeding-a-better-hessian" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Too many optimization steps: seeding a better Hessian
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#more-options-opt" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        More options (&amp;opt)
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#examples-in-this-chapter" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Examples in this chapter
+      
+    </span>
+  </a>
+  
+</li>
+      
+    </ul>
+  
+</nav>
+                  </div>
+                </div>
+              </div>
+            
+          
+          
+            <div class="md-content" data-md-component="content">
+              
+              <article class="md-content__inner md-typeset">
+                
+                  
+
+
+
+<h1 id="geometry-optimization-opt">Geometry optimization (OPT)<a class="headerlink" href="#geometry-optimization-opt" title="Permanent link">&para;</a></h1>
+<p>Optimize an initial structure to the lowest-energy position (a local minimum).</p>
+<h2 id="most-common-optimize-a-molecule">Most common: optimize a molecule<a class="headerlink" href="#most-common-optimize-a-molecule" title="Permanent link">&para;</a></h2>
+<div class="highlight"><pre><span></span><code>&amp;molecule
+ functional = &#39;B3LYP&#39;
+ baselabel  = &#39;def2svp&#39;
+ runtype    = &#39;opt&#39;
+&amp;end
+&amp;atoms
+ O    0.0000    0.0000    0.1500
+ H    0.0000    0.7700   -0.4800
+ H    0.0000   -0.7700   -0.4800
+&amp;end
+</code></pre></div>
+<p><strong>What you get</strong></p>
+<ul>
+<li><code>[FINAL GEOMETRY]</code> at the end of the output file: the optimized structure;</li>
+<li><code>&lt;output&gt;.opt.xyz</code>: the structure at every step, viewable in any molecular editor;</li>
+<li>the energy and forces of every step are printed in the output.</li>
+</ul>
+<p>The initial structure does not have to be in <code>&amp;atoms</code>; use <code>xyzfile = 'start.xyz'</code> to read an xyz file instead.</p>
+<h2 id="optimize-and-then-compute-frequencies">Optimize and then compute frequencies<a class="headerlink" href="#optimize-and-then-compute-frequencies" title="Permanent link">&para;</a></h2>
+<div class="highlight"><pre><span></span><code> runtype = &#39;opt, freq&#39;
+</code></pre></div>
+<p>This computes frequencies at the optimized structure to confirm it is a true minimum. See <a href="../05_freq_thermo/">Frequencies</a>.</p>
+<h2 id="resuming-an-interrupted-optimization">Resuming an interrupted optimization<a class="headerlink" href="#resuming-an-interrupted-optimization" title="Permanent link">&para;</a></h2>
+<p>Run the same input again. The program continues from the last frame of <code>&lt;output&gt;.opt.xyz</code>. To start from scratch, delete <code>.opt.xyz</code> and <code>.opt.hess</code> first.</p>
+<h2 id="freezing-some-atoms">Freezing some atoms<a class="headerlink" href="#freezing-some-atoms" title="Permanent link">&para;</a></h2>
+<div class="highlight"><pre><span></span><code>&amp;opt
+ constraints = &#39;atoms 1-6 9 12&#39;
+&amp;end
+</code></pre></div>
+<p>Atom numbering starts at 1. These atoms are held fixed and all other atoms are optimized. You can also put <code>F</code> at the end of an <code>&amp;atoms</code> line for the same effect.</p>
+<h2 id="constraining-a-bond-length-bond-angle-or-dihedral">Constraining a bond length, bond angle, or dihedral<a class="headerlink" href="#constraining-a-bond-length-bond-angle-or-dihedral" title="Permanent link">&para;</a></h2>
+<div class="highlight"><pre><span></span><code>&amp;opt                                       ! 下面四行任选一行
+ constraints = &#39;bond 1 2&#39;                  ! 保持起始键长
+ constraints = &#39;bond 1 2 1.10&#39;             ! 把键长拉到 1.10 Å 并保持
+ constraints = &#39;angle 3 1 2 109.5&#39;         ! 键角,度
+ constraints = &#39;dihedral 4 3 1 2 60&#39;       ! 二面角,度
+&amp;end
+</code></pre></div>
+<p>Separate multiple constraints with semicolons. They can be mixed with <code>atoms</code>: <code>'atoms 1-3; bond 4 5 1.2'</code>.</p>
+<h2 id="scanning-a-bond-length">Scanning a bond length<a class="headerlink" href="#scanning-a-bond-length" title="Permanent link">&para;</a></h2>
+<div class="highlight"><pre><span></span><code>&amp;opt
+ constraints = &#39;bond 1 2 0.90 1.30 5&#39;
+&amp;end
+</code></pre></div>
+<p>This scans the O–H bond from 0.90 Å to 1.30 Å in 5 points (both ends included), re-optimizing everything else at each point.</p>
+<p><strong>What you get</strong>: a table of energy versus bond length, and <code>&lt;output&gt;_scan.xyz</code> (one frame per point). Angles and dihedrals use the same syntax. Only one coordinate can be scanned at a time. Scans are often used to find a starting point for a <a href="../03_transition_state/">transition-state search</a>.</p>
+<h2 id="tighter-convergence">Tighter convergence<a class="headerlink" href="#tighter-convergence" title="Permanent link">&para;</a></h2>
+<div class="highlight"><pre><span></span><code>&amp;opt
+ convergence = &#39;tight&#39;
+&amp;end
+</code></pre></div>
+<p>This lowers the maximum-force threshold from 4.5e-4 to 1.5e-5 Hartree/bohr and also sets SCF to tight. Use it when frequencies will be computed later, or for very flat structures. Write <code>'loose'</code> for a looser criterion.</p>
+<h2 id="too-many-optimization-steps-seeding-a-better-hessian">Too many optimization steps: seeding a better Hessian<a class="headerlink" href="#too-many-optimization-steps-seeding-a-better-hessian" title="Permanent link">&para;</a></h2>
+<p>Give the optimizer a better starting Hessian:</p>
+<table>
+<thead>
+<tr>
+<th>Syntax</th>
+<th>What it does</th>
+<th>When to use it</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>omit (default)</td>
+<td>empirical model Hessian</td>
+<td>ordinary molecules; total time is usually shortest</td>
+</tr>
+<tr>
+<td><code>hessian = 'calc'</code></td>
+<td>compute a true Hessian once at the first step</td>
+<td>flexible molecules where you want fewer steps</td>
+</tr>
+<tr>
+<td><code>hessian = 'xtb'</code></td>
+<td>call xtb to compute the Hessian</td>
+<td>requires xtb on the machine; inexpensive and suitable for transition states</td>
+</tr>
+<tr>
+<td><code>hessian = 'read'</code> + <code>hessian_file = 'file'</code></td>
+<td>read an existing Hessian</td>
+<td>when an <code>xtb --hess</code> result already exists</td>
+</tr>
+</tbody>
+</table>
+<h2 id="more-options-opt">More options (<code>&amp;opt</code>)<a class="headerlink" href="#more-options-opt" title="Permanent link">&para;</a></h2>
+<table>
+<thead>
+<tr>
+<th>Option</th>
+<th>Default</th>
+<th>Purpose</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>max_steps</code></td>
+<td>100</td>
+<td>maximum number of optimization steps</td>
+</tr>
+<tr>
+<td><code>max_step_size</code></td>
+<td>0.3</td>
+<td>maximum displacement per step, bohr</td>
+</tr>
+<tr>
+<td><code>coord</code></td>
+<td><code>'ric'</code></td>
+<td><code>'cart'</code> switches to Cartesian coordinates; try it when an ion-molecule complex is stuck</td>
+</tr>
+<tr>
+<td><code>recomp_hess</code></td>
+<td>off</td>
+<td><code>N</code> recomputes the Hessian every N steps; <code>all</code> recomputes every step</td>
+</tr>
+<tr>
+<td><code>max_force</code>, <code>rms_force</code></td>
+<td></td>
+<td>set force thresholds individually, Hartree/bohr</td>
+</tr>
+<tr>
+<td><code>max_disp</code>, <code>rms_disp</code></td>
+<td></td>
+<td>set displacement thresholds individually, bohr</td>
+</tr>
+<tr>
+<td><code>energy_change</code></td>
+<td></td>
+<td>set the energy-change threshold individually, Hartree</td>
+</tr>
+<tr>
+<td><code>xtb_method</code></td>
+<td><code>'gfn2'</code></td>
+<td>xtb Hamiltonian: <code>gfn1</code>, <code>gfn0</code>, <code>gfnff</code></td>
+</tr>
+<tr>
+<td><code>xtb_args</code></td>
+<td></td>
+<td>extra arguments passed to xtb, e.g. <code>'--alpb water'</code></td>
+</tr>
+</tbody>
+</table>
+<h2 id="examples-in-this-chapter">Examples in this chapter<a class="headerlink" href="#examples-in-this-chapter" title="Permanent link">&para;</a></h2>
+<p>The examples are in <code>examples/01_geometry_optimization/</code>. Enter that directory and run <code>Direwolf &lt;file&gt;</code>. A blank result means this example is a larger system and was not rerun.</p>
+<table>
+<thead>
+<tr>
+<th>File</th>
+<th>Contents</th>
+<th>Result</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>paracetamol_opt.inp</code></td>
+<td>r2scan-3c ; runtype=opt, &amp;opt</td>
+<td></td>
+</tr>
+<tr>
+<td><code>water_bond_constraint.inp</code></td>
+<td>PBE / 6-31g ; runtype=opt, &amp;opt</td>
+<td>E = -76.291799832 Ha</td>
+</tr>
+<tr>
+<td><code>water_freeze.inp</code></td>
+<td>PBE / 6-31g ; runtype=opt, &amp;opt</td>
+<td>E = -76.299790761 Ha</td>
+</tr>
+<tr>
+<td><code>water_freeze_bond.inp</code></td>
+<td>PBE / 6-31g ; runtype=opt, &amp;opt</td>
+<td>E = -76.297012436 Ha</td>
+</tr>
+<tr>
+<td><code>water_freeze_flag.inp</code></td>
+<td>PBE / 6-31g ; runtype=opt, &amp;opt</td>
+<td>E = -76.299790761 Ha</td>
+</tr>
+<tr>
+<td><code>water_freeze_xyzfile.inp</code></td>
+<td>PBE / 6-31g ; runtype=opt, &amp;opt</td>
+<td>E = -76.299790761 Ha</td>
+</tr>
+<tr>
+<td><code>water_opt.inp</code></td>
+<td>PBE / 6-31g ; runtype=opt, &amp;opt</td>
+<td>E = -76.299855946 Ha</td>
+</tr>
+<tr>
+<td><code>water_opt_calcall.inp</code></td>
+<td>PBE / 6-31g ; runtype=opt, &amp;opt</td>
+<td>E = -76.299854206 Ha</td>
+</tr>
+<tr>
+<td><code>water_opt_calcfc.inp</code></td>
+<td>PBE / 6-31g ; runtype=opt, &amp;opt</td>
+<td>E = -76.299856022 Ha</td>
+</tr>
+<tr>
+<td><code>water_opt_cart.inp</code></td>
+<td>PBE / 6-31g ; runtype=opt, &amp;opt</td>
+<td>E = -76.299855830 Ha</td>
+</tr>
+<tr>
+<td><code>water_opt_recalc.inp</code></td>
+<td>PBE / 6-31g ; runtype=opt, &amp;opt</td>
+<td>E = -76.299856022 Ha</td>
+</tr>
+<tr>
+<td><code>water_opt_recalc_xtb.inp</code></td>
+<td>PBE / 6-31g ; runtype=opt, &amp;opt</td>
+<td>E = -76.299855934 Ha</td>
+</tr>
+<tr>
+<td><code>water_opt_thresholds.inp</code></td>
+<td>PBE / 6-31g ; runtype=opt, &amp;opt</td>
+<td>E = -76.299855946 Ha</td>
+</tr>
+<tr>
+<td><code>water_opt_tight.inp</code></td>
+<td>B3LYP / def2svp ; runtype=opt, &amp;opt</td>
+<td>E = -76.358408025 Ha</td>
+</tr>
+<tr>
+<td><code>water_opt_xtb.inp</code></td>
+<td>PBE / 6-31g ; runtype=opt, &amp;opt</td>
+<td>E = -76.299855934 Ha</td>
+</tr>
+<tr>
+<td><code>water_opt_xtbhess.inp</code></td>
+<td>PBE / 6-31g ; runtype=opt, &amp;opt</td>
+<td>E = -76.299855946 Ha</td>
+</tr>
+<tr>
+<td><code>water_scan.inp</code></td>
+<td>PBE / 6-31g ; &amp;opt</td>
+<td>E = -76.258787714 Ha</td>
+</tr>
+</tbody>
+</table>
+
+
+
+
+
+
+
+
+
+
+
+
+                
+              </article>
+            </div>
+          
+          
+<script>var target=document.getElementById(location.hash.slice(1));target&&target.name&&(target.checked=target.name.startsWith("__tabbed_"))</script>
+        </div>
+        
+          <button type="button" class="md-top md-icon" data-md-component="top" hidden>
+  
+  <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M13 20h-2V8l-5.5 5.5-1.42-1.42L12 4.16l7.92 7.92-1.42 1.42L13 8z"/></svg>
+  Back to top
+</button>
+        
+      </main>
+      
+        <footer class="md-footer">
+  
+  <div class="md-footer-meta md-typeset">
+    <div class="md-footer-meta__inner md-grid">
+      <div class="md-copyright">
+  
+  
+    Made with
+    <a href="https://squidfunk.github.io/mkdocs-material/" target="_blank" rel="noopener">
+      Material for MkDocs
+    </a>
+  
+</div>
+      
+    </div>
+  </div>
+</footer>
+      
+    </div>
+    <div class="md-dialog" data-md-component="dialog">
+      <div class="md-dialog__inner md-typeset"></div>
+    </div>
+    
+    
+    
+      
+      
+      <script id="__config" type="application/json">{"annotate": null, "base": "../..", "features": ["navigation.top", "navigation.expand", "navigation.sections", "search.highlight", "content.code.copy", "content.action.view"], "search": "../../assets/javascripts/workers/search.2c215733.min.js", "tags": null, "translations": {"clipboard.copied": "Copied to clipboard", "clipboard.copy": "Copy to clipboard", "search.result.more.one": "1 more on this page", "search.result.more.other": "# more on this page", "search.result.none": "No matching documents", "search.result.one": "1 matching document", "search.result.other": "# matching documents", "search.result.placeholder": "Type to start searching", "search.result.term.missing": "Missing", "select.version": "Select version"}, "version": null}</script>
+    
+    
+      <script src="../../assets/javascripts/bundle.d7400e89.min.js"></script>
+      
+    
+  </body>
+</html>

@@ -1,0 +1,1702 @@
+
+<!doctype html>
+<html lang="zh" class="no-js">
+  <head>
+    
+      <meta charset="utf-8">
+      <meta name="viewport" content="width=device-width,initial-scale=1">
+      
+      
+      
+      
+        <link rel="prev" href="../install/">
+      
+      
+        <link rel="next" href="../examples/01_energy/">
+      
+      
+        
+          <link rel="alternate" href="../../citation/" hreflang="en">
+        
+          <link rel="alternate" href="./" hreflang="cn">
+        
+      
+      
+      <link rel="icon" href="../../assets/images/favicon.png">
+      <meta name="generator" content="mkdocs-1.6.1, mkdocs-material-9.7.7">
+    
+    
+      
+        <title>引用 - Direwolf User Manual</title>
+      
+    
+    
+      <link rel="stylesheet" href="../../assets/stylesheets/main.ec1eaa64.min.css">
+      
+        
+        <link rel="stylesheet" href="../../assets/stylesheets/palette.ab4e12ef.min.css">
+      
+      
+
+
+    
+    
+      
+    
+    
+      
+        
+        
+        <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+        <link rel="stylesheet" href="https://fonts.googleapis.com/css?family=Roboto:300,300i,400,400i,700,700i%7CRoboto+Mono:400,400i,700,700i&display=fallback">
+        <style>:root{--md-text-font:"Roboto";--md-code-font:"Roboto Mono"}</style>
+      
+    
+    
+      <link rel="stylesheet" href="../../stylesheets/extra.css">
+    
+    <script>__md_scope=new URL("../..",location),__md_hash=e=>[...e].reduce(((e,_)=>(e<<5)-e+_.charCodeAt(0)),0),__md_get=(e,_=localStorage,t=__md_scope)=>JSON.parse(_.getItem(t.pathname+"."+e)),__md_set=(e,_,t=localStorage,a=__md_scope)=>{try{t.setItem(a.pathname+"."+e,JSON.stringify(_))}catch(e){}}</script>
+    
+      
+
+    
+    
+  </head>
+  
+  
+    
+    
+      
+    
+    
+    
+    
+    <body dir="ltr" data-md-color-scheme="default" data-md-color-primary="blue" data-md-color-accent="indigo">
+  
+    
+    <input class="md-toggle" data-md-toggle="drawer" type="checkbox" id="__drawer" autocomplete="off">
+    <input class="md-toggle" data-md-toggle="search" type="checkbox" id="__search" autocomplete="off">
+    <label class="md-overlay" for="__drawer"></label>
+    <div data-md-component="skip">
+      
+        
+        <a href="#_1" class="md-skip">
+          跳转至
+        </a>
+      
+    </div>
+    <div data-md-component="announce">
+      
+    </div>
+    
+    
+      
+
+  
+
+<header class="md-header md-header--shadow" data-md-component="header">
+  <nav class="md-header__inner md-grid" aria-label="页眉">
+    <a href="../" title="Direwolf User Manual" class="md-header__button md-logo" aria-label="Direwolf User Manual" data-md-component="logo">
+      
+  
+  <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M12 8a3 3 0 0 0 3-3 3 3 0 0 0-3-3 3 3 0 0 0-3 3 3 3 0 0 0 3 3m0 3.54C9.64 9.35 6.5 8 3 8v11c3.5 0 6.64 1.35 9 3.54 2.36-2.19 5.5-3.54 9-3.54V8c-3.5 0-6.64 1.35-9 3.54"/></svg>
+
+    </a>
+    <label class="md-header__button md-icon" for="__drawer">
+      
+      <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M3 6h18v2H3zm0 5h18v2H3zm0 5h18v2H3z"/></svg>
+    </label>
+    <div class="md-header__title" data-md-component="header-title">
+      <div class="md-header__ellipsis">
+        <div class="md-header__topic">
+          <span class="md-ellipsis">
+            Direwolf User Manual
+          </span>
+        </div>
+        <div class="md-header__topic" data-md-component="header-topic">
+          <span class="md-ellipsis">
+            
+              引用
+            
+          </span>
+        </div>
+      </div>
+    </div>
+    
+      
+        <form class="md-header__option" data-md-component="palette">
+  
+    
+    
+    
+    <input class="md-option" data-md-color-media="(prefers-color-scheme: light)" data-md-color-scheme="default" data-md-color-primary="blue" data-md-color-accent="indigo"  aria-hidden="true"  type="radio" name="__palette" id="__palette_0">
+    
+  
+    
+    
+    
+    <input class="md-option" data-md-color-media="(prefers-color-scheme: dark)" data-md-color-scheme="slate" data-md-color-primary="blue" data-md-color-accent="indigo"  aria-hidden="true"  type="radio" name="__palette" id="__palette_1">
+    
+  
+</form>
+      
+    
+    
+      <script>var palette=__md_get("__palette");if(palette&&palette.color){if("(prefers-color-scheme)"===palette.color.media){var media=matchMedia("(prefers-color-scheme: light)"),input=document.querySelector(media.matches?"[data-md-color-media='(prefers-color-scheme: light)']":"[data-md-color-media='(prefers-color-scheme: dark)']");palette.color.media=input.getAttribute("data-md-color-media"),palette.color.scheme=input.getAttribute("data-md-color-scheme"),palette.color.primary=input.getAttribute("data-md-color-primary"),palette.color.accent=input.getAttribute("data-md-color-accent")}for(var[key,value]of Object.entries(palette.color))document.body.setAttribute("data-md-color-"+key,value)}</script>
+    
+    
+      <div class="md-header__option">
+  <div class="md-select">
+    
+    <button class="md-header__button md-icon" aria-label="选择当前语言">
+      <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="m12.87 15.07-2.54-2.51.03-.03A17.5 17.5 0 0 0 14.07 6H17V4h-7V2H8v2H1v2h11.17C11.5 7.92 10.44 9.75 9 11.35 8.07 10.32 7.3 9.19 6.69 8h-2c.73 1.63 1.73 3.17 2.98 4.56l-5.09 5.02L4 19l5-5 3.11 3.11zM18.5 10h-2L12 22h2l1.12-3h4.75L21 22h2zm-2.62 7 1.62-4.33L19.12 17z"/></svg>
+    </button>
+    <div class="md-select__inner">
+      <ul class="md-select__list">
+        
+          <li class="md-select__item">
+            <a href="../../citation/" hreflang="en" class="md-select__link">
+              English
+            </a>
+          </li>
+        
+          <li class="md-select__item">
+            <a href="./" hreflang="cn" class="md-select__link">
+              中文
+            </a>
+          </li>
+        
+      </ul>
+    </div>
+  </div>
+</div>
+    
+    
+      
+      
+        <label class="md-header__button md-icon" for="__search">
+          
+          <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M9.5 3A6.5 6.5 0 0 1 16 9.5c0 1.61-.59 3.09-1.56 4.23l.27.27h.79l5 5-1.5 1.5-5-5v-.79l-.27-.27A6.52 6.52 0 0 1 9.5 16 6.5 6.5 0 0 1 3 9.5 6.5 6.5 0 0 1 9.5 3m0 2C7 5 5 7 5 9.5S7 14 9.5 14 14 12 14 9.5 12 5 9.5 5"/></svg>
+        </label>
+        <div class="md-search" data-md-component="search" role="dialog">
+  <label class="md-search__overlay" for="__search"></label>
+  <div class="md-search__inner" role="search">
+    <form class="md-search__form" name="search">
+      <input type="text" class="md-search__input" name="query" aria-label="搜索" placeholder="搜索" autocapitalize="off" autocorrect="off" autocomplete="off" spellcheck="false" data-md-component="search-query" required>
+      <label class="md-search__icon md-icon" for="__search">
+        
+        <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M9.5 3A6.5 6.5 0 0 1 16 9.5c0 1.61-.59 3.09-1.56 4.23l.27.27h.79l5 5-1.5 1.5-5-5v-.79l-.27-.27A6.52 6.52 0 0 1 9.5 16 6.5 6.5 0 0 1 3 9.5 6.5 6.5 0 0 1 9.5 3m0 2C7 5 5 7 5 9.5S7 14 9.5 14 14 12 14 9.5 12 5 9.5 5"/></svg>
+        
+        <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M20 11v2H8l5.5 5.5-1.42 1.42L4.16 12l7.92-7.92L13.5 5.5 8 11z"/></svg>
+      </label>
+      <nav class="md-search__options" aria-label="查找">
+        
+        <button type="reset" class="md-search__icon md-icon" title="清空当前内容" aria-label="清空当前内容" tabindex="-1">
+          
+          <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M19 6.41 17.59 5 12 10.59 6.41 5 5 6.41 10.59 12 5 17.59 6.41 19 12 13.41 17.59 19 19 17.59 13.41 12z"/></svg>
+        </button>
+      </nav>
+      
+    </form>
+    <div class="md-search__output">
+      <div class="md-search__scrollwrap" tabindex="0" data-md-scrollfix>
+        <div class="md-search-result" data-md-component="search-result">
+          <div class="md-search-result__meta">
+            正在初始化搜索引擎
+          </div>
+          <ol class="md-search-result__list" role="presentation"></ol>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+      
+    
+    
+  </nav>
+  
+</header>
+    
+    <div class="md-container" data-md-component="container">
+      
+      
+        
+          
+        
+      
+      <main class="md-main" data-md-component="main">
+        <div class="md-main__inner md-grid">
+          
+            
+              
+              <div class="md-sidebar md-sidebar--primary" data-md-component="sidebar" data-md-type="navigation" >
+                <div class="md-sidebar__scrollwrap">
+                  <div class="md-sidebar__inner">
+                    
+
+
+
+<nav class="md-nav md-nav--primary" aria-label="导航栏" data-md-level="0">
+  <label class="md-nav__title" for="__drawer">
+    <a href="../" title="Direwolf User Manual" class="md-nav__button md-logo" aria-label="Direwolf User Manual" data-md-component="logo">
+      
+  
+  <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M12 8a3 3 0 0 0 3-3 3 3 0 0 0-3-3 3 3 0 0 0-3 3 3 3 0 0 0 3 3m0 3.54C9.64 9.35 6.5 8 3 8v11c3.5 0 6.64 1.35 9 3.54 2.36-2.19 5.5-3.54 9-3.54V8c-3.5 0-6.64 1.35-9 3.54"/></svg>
+
+    </a>
+    Direwolf User Manual
+  </label>
+  
+  <ul class="md-nav__list" data-md-scrollfix>
+    
+      
+      
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    首页
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../contents/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    目录
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../install/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    安装
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+    
+      
+      
+  
+  
+    
+  
+  
+  
+    <li class="md-nav__item md-nav__item--active">
+      
+      <input class="md-nav__toggle md-toggle" type="checkbox" id="__toc">
+      
+      
+        
+      
+      
+        <label class="md-nav__link md-nav__link--active" for="__toc">
+          
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    引用
+  
+
+    
+  </span>
+  
+  
+
+          <span class="md-nav__icon md-icon"></span>
+        </label>
+      
+      <a href="./" class="md-nav__link md-nav__link--active">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    引用
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+      
+        
+
+<nav class="md-nav md-nav--secondary" aria-label="目录">
+  
+  
+  
+    
+  
+  
+    <label class="md-nav__title" for="__toc">
+      <span class="md-nav__icon md-icon"></span>
+      目录
+    </label>
+    <ul class="md-nav__list" data-md-component="toc" data-md-scrollfix>
+      
+        <li class="md-nav__item">
+  <a href="#direwolf" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        引用 Direwolf
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#_2" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        输出文件列出一次计算用到的方法
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#_3" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        也请引用你用到的方法
+      
+    </span>
+  </a>
+  
+    <nav class="md-nav" aria-label="也请引用你用到的方法">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#cosxchain-of-spheres" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        半数值交换(COSX,chain-of-spheres)
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#_4" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        数值积分格点
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#becke-b3lyp" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Becke 交换与 B3LYP 杂化泛函
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#-3cb97-3cr2scan-3cwb97x-3c" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        组合方法 "-3c"(B97-3c、r2SCAN-3c、wB97X-3c)
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#_5" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        色散与基组重叠误差校正
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#vv10-vv10-wb97m-vwb97x-vb97m-v" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        VV10 非局域相关及含 VV10 的泛函(wB97M-V、wB97X-V、B97M-V)
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#_6" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        其他泛函与库
+      
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#_7" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        开源版其他方法
+      
+    </span>
+  </a>
+  
+    <nav class="md-nav" aria-label="开源版其他方法">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#ri-jri-k" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        密度拟合(RI-J、RI-K)
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#_8" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        基组
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#_9" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        色散与泛函
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#scf" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        SCF 收敛与初猜
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#irc" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        几何优化、过渡态与 IRC
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#hessian" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        解析 Hessian
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#_10" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        布居分析与键级
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#_11" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        溶剂化
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#_12" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        赝势积分
+      
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
+</li>
+      
+    </ul>
+  
+</nav>
+      
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    
+    
+    
+    
+      
+        
+        
+      
+    
+    
+    <li class="md-nav__item md-nav__item--section md-nav__item--nested">
+      
+        
+        
+          
+        
+        <input class="md-nav__toggle md-toggle md-toggle--indeterminate" type="checkbox" id="__nav_5" >
+        
+          
+          <label class="md-nav__link" for="__nav_5" id="__nav_5_label" tabindex="">
+            
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    实例
+  
+
+    
+  </span>
+  
+  
+
+            <span class="md-nav__icon md-icon"></span>
+          </label>
+        
+        <nav class="md-nav" data-md-level="1" aria-labelledby="__nav_5_label" aria-expanded="false">
+          <label class="md-nav__title" for="__nav_5">
+            <span class="md-nav__icon md-icon"></span>
+            
+  
+    实例
+  
+
+          </label>
+          <ul class="md-nav__list" data-md-scrollfix>
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../examples/01_energy/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    能量计算
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../examples/02_opt/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    结构优化 (OPT)
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../examples/03_transition_state/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    过渡态搜索
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../examples/04_excited_states/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    激发态计算
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../examples/05_freq_thermo/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    频率与热力学计算
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../examples/06_nmr/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    核磁计算
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+          </ul>
+        </nav>
+      
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    
+    
+    
+    
+      
+        
+        
+      
+    
+    
+    <li class="md-nav__item md-nav__item--section md-nav__item--nested">
+      
+        
+        
+          
+        
+        <input class="md-nav__toggle md-toggle md-toggle--indeterminate" type="checkbox" id="__nav_6" >
+        
+          
+          <label class="md-nav__link" for="__nav_6" id="__nav_6_label" tabindex="">
+            
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    专题
+  
+
+    
+  </span>
+  
+  
+
+            <span class="md-nav__icon md-icon"></span>
+          </label>
+        
+        <nav class="md-nav" data-md-level="1" aria-labelledby="__nav_6_label" aria-expanded="false">
+          <label class="md-nav__title" for="__nav_6">
+            <span class="md-nav__icon md-icon"></span>
+            
+  
+    专题
+  
+
+          </label>
+          <ul class="md-nav__list" data-md-scrollfix>
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../topics/input_files/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    输入文件格式
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../topics/options/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    输入选项一览
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../topics/basis_sets/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    基组
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../topics/functionals/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    泛函与精度
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../topics/composite_3c/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    组合方法 (-3c)
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../topics/scf_and_guess/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    SCF 与初猜
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../topics/solvation/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    在溶剂中计算
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../topics/ecp/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    含重元素分子 (赝势)
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../topics/irc/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    反应路径 (IRC)
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../topics/polarizability/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    极化率
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../topics/output_files/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    输出文件
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+          </ul>
+        </nav>
+      
+    </li>
+  
+
+    
+  </ul>
+</nav>
+                  </div>
+                </div>
+              </div>
+            
+            
+              
+              <div class="md-sidebar md-sidebar--secondary" data-md-component="sidebar" data-md-type="toc" >
+                <div class="md-sidebar__scrollwrap">
+                  <div class="md-sidebar__inner">
+                    
+
+<nav class="md-nav md-nav--secondary" aria-label="目录">
+  
+  
+  
+    
+  
+  
+    <label class="md-nav__title" for="__toc">
+      <span class="md-nav__icon md-icon"></span>
+      目录
+    </label>
+    <ul class="md-nav__list" data-md-component="toc" data-md-scrollfix>
+      
+        <li class="md-nav__item">
+  <a href="#direwolf" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        引用 Direwolf
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#_2" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        输出文件列出一次计算用到的方法
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#_3" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        也请引用你用到的方法
+      
+    </span>
+  </a>
+  
+    <nav class="md-nav" aria-label="也请引用你用到的方法">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#cosxchain-of-spheres" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        半数值交换(COSX,chain-of-spheres)
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#_4" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        数值积分格点
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#becke-b3lyp" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Becke 交换与 B3LYP 杂化泛函
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#-3cb97-3cr2scan-3cwb97x-3c" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        组合方法 "-3c"(B97-3c、r2SCAN-3c、wB97X-3c)
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#_5" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        色散与基组重叠误差校正
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#vv10-vv10-wb97m-vwb97x-vb97m-v" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        VV10 非局域相关及含 VV10 的泛函(wB97M-V、wB97X-V、B97M-V)
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#_6" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        其他泛函与库
+      
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#_7" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        开源版其他方法
+      
+    </span>
+  </a>
+  
+    <nav class="md-nav" aria-label="开源版其他方法">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#ri-jri-k" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        密度拟合(RI-J、RI-K)
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#_8" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        基组
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#_9" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        色散与泛函
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#scf" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        SCF 收敛与初猜
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#irc" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        几何优化、过渡态与 IRC
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#hessian" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        解析 Hessian
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#_10" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        布居分析与键级
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#_11" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        溶剂化
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#_12" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        赝势积分
+      
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
+</li>
+      
+    </ul>
+  
+</nav>
+                  </div>
+                </div>
+              </div>
+            
+          
+          
+            <div class="md-content" data-md-component="content">
+              
+              <article class="md-content__inner md-typeset">
+                
+                  
+
+
+
+<h1 id="_1">引用方式<a class="headerlink" href="#_1" title="Permanent link">&para;</a></h1>
+<h2 id="direwolf">引用 Direwolf<a class="headerlink" href="#direwolf" title="Permanent link">&para;</a></h2>
+<p>在发表的工作中使用 Direwolf,请这样引用:</p>
+<blockquote>
+<p>Y. Ma and X. Chen, Direwolf, Revision V0.99, QuantaBricks, Newark NJ, 2026.</p>
+</blockquote>
+<div class="highlight"><pre><span></span><code><span class="nc">@misc</span><span class="p">{</span><span class="nl">direwolf</span><span class="p">,</span>
+<span class="w">  </span><span class="na">author</span><span class="w">       </span><span class="p">=</span><span class="w"> </span><span class="s">{Ma, Yizhou and Chen, Xin}</span><span class="p">,</span>
+<span class="w">  </span><span class="na">title</span><span class="w">        </span><span class="p">=</span><span class="w"> </span><span class="s">{Direwolf}</span><span class="p">,</span>
+<span class="w">  </span><span class="na">howpublished</span><span class="w"> </span><span class="p">=</span><span class="w"> </span><span class="s">{Revision V0.99, QuantaBricks, Newark NJ}</span><span class="p">,</span>
+<span class="w">  </span><span class="na">year</span><span class="w">         </span><span class="p">=</span><span class="w"> </span><span class="s">{2026}</span>
+<span class="p">}</span>
+</code></pre></div>
+<h2 id="_2">输出文件列出一次计算用到的方法<a class="headerlink" href="#_2" title="Permanent link">&para;</a></h2>
+<p>每次运行的输出文件末尾都有一个 <code>[CITATIONS]</code> 块,列出 Direwolf 本身,以及这次计算实际用到的方法。包括积分、格点、COSX、RI-J 和 RI-K、基组和赝势、色散、VV10、组合方法 <code>-3c</code>、溶剂化、SCF、优化器、过渡态搜索和 IRC 算法,以及布居分析。交换相关部分,块中会给出所用 Libxc 的版本、Libxc 的文献,以及每个被选中的泛函的文献。</p>
+<p>同样的条目会写入 <code>&lt;输出&gt;.bib</code>,格式是 BibLaTeX。Libxc 的泛函使用 Libxc 自带的 BibTeX。没有列入表中的基组会按名字列出,并附上 Basis Set Exchange 中对应条目的指引。</p>
+<h2 id="_3">也请引用你用到的方法<a class="headerlink" href="#_3" title="Permanent link">&para;</a></h2>
+<p>Direwolf 实现的是已发表的方法。引用 Direwolf 不能代替引用某次计算所依赖的工作。下面的列表包括通过 Direwolf 最常用的方法,但<strong>并不完整</strong>:这里没有列出的泛函、基组、色散模型和算法,仍有各自的原始文献,也应一并引用。</p>
+<h3 id="cosxchain-of-spheres">半数值交换(COSX,chain-of-spheres)<a class="headerlink" href="#cosxchain-of-spheres" title="Permanent link">&para;</a></h3>
+<p>由 <code>K = 'cosx'</code> 使用,因此默认的 RIJCOSX 路径也用到它。</p>
+<blockquote>
+<p>F. Neese, F. Wennmohs, A. Hansen, U. Becke, <em>Chem. Phys.</em> <strong>356</strong>, 98 (2009).
+R. Izsák, F. Neese, <em>J. Chem. Phys.</em> <strong>135</strong>, 144105 (2011).
+B. Helmich-Paris, B. de Souza, F. Neese, R. Izsák, <em>J. Chem. Phys.</em> <strong>155</strong>, 104109 (2021).</p>
+</blockquote>
+<h3 id="_4">数值积分格点<a class="headerlink" href="#_4" title="Permanent link">&para;</a></h3>
+<p>Direwolf 中每个 DFT 计算的空间划分方式相同:交换相关积分、VV10 非局域格点和 COSX 格点都一样。空间用 Becke 多中心方案划分,角向用 Lebedev 求积,径向用 Treutler-Ahlrichs 映射。</p>
+<blockquote>
+<p>A. D. Becke, <em>J. Chem. Phys.</em> <strong>88</strong>, 2547 (1988). (多中心积分,Becke 划分)
+V. I. Lebedev, D. N. Laikov, <em>Dokl. Math.</em> <strong>59</strong>, 477 (1999). (Lebedev 角向格点)
+O. Treutler, R. Ahlrichs, <em>J. Chem. Phys.</em> <strong>102</strong>, 346 (1995). (径向映射,M3 和 M4 格点)</p>
+</blockquote>
+<h3 id="becke-b3lyp">Becke 交换与 B3LYP 杂化泛函<a class="headerlink" href="#becke-b3lyp" title="Permanent link">&para;</a></h3>
+<blockquote>
+<p>A. D. Becke, <em>Phys. Rev. A</em> <strong>38</strong>, 3098 (1988). (B88 交换,BLYP 和 B3LYP 使用)
+A. D. Becke, <em>J. Chem. Phys.</em> <strong>98</strong>, 5648 (1993). (三参数杂化,B3LYP)
+C. Lee, W. Yang, R. G. Parr, <em>Phys. Rev. B</em> <strong>37</strong>, 785 (1988). (LYP 相关)</p>
+</blockquote>
+<h3 id="-3cb97-3cr2scan-3cwb97x-3c">组合方法 "-3c"(<code>B97-3c</code>、<code>r2SCAN-3c</code>、<code>wB97X-3c</code>)<a class="headerlink" href="#-3cb97-3cr2scan-3cwb97x-3c" title="Permanent link">&para;</a></h3>
+<blockquote>
+<p>S. Grimme, J. G. Brandenburg, C. Bannwarth, A. Hansen, <em>J. Chem. Phys.</em> <strong>143</strong>, 054107 (2015). (PBEh-3c,该系列的原始工作)
+J. G. Brandenburg, C. Bannwarth, A. Hansen, S. Grimme, <em>J. Chem. Phys.</em> <strong>148</strong>, 064104 (2018). (B97-3c)
+S. Grimme, A. Hansen, S. Ehlert, J.-M. Mewes, <em>J. Chem. Phys.</em> <strong>154</strong>, 064103 (2021). (r2SCAN-3c)
+M. Müller, A. Hansen, S. Grimme, <em>J. Chem. Phys.</em> <strong>158</strong>, 014103 (2023). (wB97X-3c)</p>
+</blockquote>
+<h3 id="_5">色散与基组重叠误差校正<a class="headerlink" href="#_5" title="Permanent link">&para;</a></h3>
+<blockquote>
+<p>S. Grimme, J. Antony, S. Ehrlich, H. Krieg, <em>J. Chem. Phys.</em> <strong>132</strong>, 154104 (2010). (D3)
+S. Grimme, S. Ehrlich, L. Goerigk, <em>J. Comput. Chem.</em> <strong>32</strong>, 1456 (2011). (D3 的 Becke-Johnson 阻尼)
+E. Caldeweyher, C. Bannwarth, S. Grimme, <em>J. Chem. Phys.</em> <strong>147</strong>, 034112 (2017). (D4)
+E. Caldeweyher, S. Ehlert, A. Hansen, H. Neugebauer, S. Spicher, C. Bannwarth, S. Grimme, <em>J. Chem. Phys.</em> <strong>150</strong>, 154122 (2019). (D4)
+H. Kruse, S. Grimme, <em>J. Chem. Phys.</em> <strong>136</strong>, 154101 (2012). (gCP,几何反荷校正)</p>
+</blockquote>
+<h3 id="vv10-vv10-wb97m-vwb97x-vb97m-v">VV10 非局域相关及含 VV10 的泛函(<code>wB97M-V</code>、<code>wB97X-V</code>、<code>B97M-V</code>)<a class="headerlink" href="#vv10-vv10-wb97m-vwb97x-vb97m-v" title="Permanent link">&para;</a></h3>
+<blockquote>
+<p>O. A. Vydrov, T. Van Voorhis, <em>J. Chem. Phys.</em> <strong>133</strong>, 244103 (2010). (VV10)
+N. Mardirossian, M. Head-Gordon, <em>J. Chem. Phys.</em> <strong>144</strong>, 214110 (2016). (wB97M-V)
+N. Mardirossian, M. Head-Gordon, <em>Phys. Chem. Chem. Phys.</em> <strong>16</strong>, 9904 (2014). (wB97X-V)
+N. Mardirossian, M. Head-Gordon, <em>J. Chem. Phys.</em> <strong>142</strong>, 074111 (2015). (B97M-V)</p>
+</blockquote>
+<h3 id="_6">其他泛函与库<a class="headerlink" href="#_6" title="Permanent link">&para;</a></h3>
+<p>其他泛函(r2SCAN、TPSS、M05、M06 和 MN15 系列、B3LYP、PBE0、CAM-B3LYP、wB97X-D 等)通过 <strong>Libxc</strong> 计算。请引用各泛函自己的原始论文,并引用</p>
+<blockquote>
+<p>S. Lehtola, C. Steigemann, M. J. T. Oliveira, M. A. L. Marques, <em>SoftwareX</em> <strong>7</strong>, 1 (2018). (Libxc,https://libxc.gitlab.io)</p>
+</blockquote>
+<p>积分使用 <strong>libcint</strong>(Q. Sun, <em>J. Comput. Chem.</em> <strong>36</strong>, 1664 (2015))。D3、D4 和 gCP 使用 Grimme 课题组的库 <code>simple-dftd3</code>、<code>dftd4</code> 和 <code>gcp</code>。线性代数使用 OpenBLAS。基组有各自的文献,请查你所用基组在 Basis Set Exchange 中的条目。</p>
+<h2 id="_7">开源版其他方法<a class="headerlink" href="#_7" title="Permanent link">&para;</a></h2>
+<p>上面的列表按 README 整理。程序自己的文献表还包括更多方法。下面是开源版可以用到的方法。每次运行只列出实际用到的方法。</p>
+<h3 id="ri-jri-k">密度拟合(RI-J、RI-K)<a class="headerlink" href="#ri-jri-k" title="Permanent link">&para;</a></h3>
+<blockquote>
+<p>J. L. Whitten, <em>J. Chem. Phys.</em> <strong>58</strong>, 4496 (1973). (用拟合近似库仑积分)
+B. I. Dunlap, J. W. D. Connolly, J. R. Sabin, <em>J. Chem. Phys.</em> <strong>71</strong>, 3396 (1979).
+O. Vahtras, J. Almlöf, M. W. Feyereisen, <em>Chem. Phys. Lett.</em> <strong>213</strong>, 514 (1993).
+K. Eichkorn, O. Treutler, H. Öhm, M. Häser, R. Ahlrichs, <em>Chem. Phys. Lett.</em> <strong>240</strong>, 283 (1995). (库仑势的辅助基组)
+F. Weigend, <em>Phys. Chem. Chem. Phys.</em> <strong>4</strong>, 4285 (2002). (RI-HF 交换,<code>K = 'RI'</code>)</p>
+</blockquote>
+<h3 id="_8">基组<a class="headerlink" href="#_8" title="Permanent link">&para;</a></h3>
+<blockquote>
+<p>F. Weigend, R. Ahlrichs, <em>Phys. Chem. Chem. Phys.</em> <strong>7</strong>, 3297 (2005). (def2 价层劈裂、三zeta 和四zeta 基组)
+F. Weigend, <em>Phys. Chem. Chem. Phys.</em> <strong>8</strong>, 1057 (2006). (def2-J 库仑拟合基组)
+F. Weigend, <em>J. Comput. Chem.</em> <strong>29</strong>, 167 (2008). (def2-JK 交换拟合基组)</p>
+</blockquote>
+<h3 id="_9">色散与泛函<a class="headerlink" href="#_9" title="Permanent link">&para;</a></h3>
+<blockquote>
+<p>S. Grimme, <em>J. Comput. Chem.</em> <strong>27</strong>, 1787 (2006). (D2)
+J.-D. Chai, M. Head-Gordon, <em>Phys. Chem. Chem. Phys.</em> <strong>10</strong>, 6615 (2008). (ωB97X-D)</p>
+</blockquote>
+<h3 id="scf">SCF 收敛与初猜<a class="headerlink" href="#scf" title="Permanent link">&para;</a></h3>
+<blockquote>
+<p>P. Pulay, <em>Chem. Phys. Lett.</em> <strong>73</strong>, 393 (1980). (DIIS)
+X. Hu, W. Yang, <em>J. Chem. Phys.</em> <strong>132</strong>, 054109 (2010). (ADIIS)
+J. H. van Lenthe, R. Zwaans, H. J. J. van Dam, M. F. Guest, <em>J. Comput. Chem.</em> <strong>27</strong>, 926 (2006). (SAD 初猜)
+R. Seeger, J. A. Pople, <em>J. Chem. Phys.</em> <strong>66</strong>, 3045 (1977). (波函数稳定性)</p>
+</blockquote>
+<h3 id="irc">几何优化、过渡态与 IRC<a class="headerlink" href="#irc" title="Permanent link">&para;</a></h3>
+<blockquote>
+<p>A. Banerjee, N. Adams, J. Simons, R. Shepard, <em>J. Phys. Chem.</em> <strong>89</strong>, 52 (1985). (有理函数优化,RFO)
+C. Peng, P. Y. Ayala, H. B. Schlegel, M. J. Frisch, <em>J. Comput. Chem.</em> <strong>17</strong>, 49 (1996). (冗余内坐标)
+R. Lindh, A. Bernhardsson, G. Karlström, P.-Å. Malmqvist, <em>Chem. Phys. Lett.</em> <strong>241</strong>, 423 (1995). (模型 Hessian)
+J. M. Bofill, <em>J. Comput. Chem.</em> <strong>15</strong>, 1 (1994). (过渡态搜索,更新 Hessian 与受限步长)
+K. Fukui, <em>Acc. Chem. Res.</em> <strong>14</strong>, 363 (1981). (IRC)
+M. Page, J. W. McIver, <em>J. Chem. Phys.</em> <strong>88</strong>, 922 (1988). (局部二次近似)
+H. P. Hratchian, H. B. Schlegel, <em>J. Chem. Phys.</em> <strong>120</strong>, 9918 (2004). (基于 Hessian 的预测-校正)
+H. P. Hratchian, H. B. Schlegel, <em>J. Chem. Theory Comput.</em> <strong>1</strong>, 61 (2005). (预测-校正中的 Hessian 更新)</p>
+</blockquote>
+<h3 id="hessian">解析 Hessian<a class="headerlink" href="#hessian" title="Permanent link">&para;</a></h3>
+<blockquote>
+<p>J. A. Pople, R. Krishnan, H. B. Schlegel, J. S. Binkley, <em>Int. J. Quantum Chem. Symp.</em> <strong>13</strong>, 225 (1979).</p>
+</blockquote>
+<h3 id="_10">布居分析与键级<a class="headerlink" href="#_10" title="Permanent link">&para;</a></h3>
+<blockquote>
+<p>R. S. Mulliken, <em>J. Chem. Phys.</em> <strong>23</strong>, 1833 (1955). (Mulliken 电荷)
+P.-O. Löwdin, <em>J. Chem. Phys.</em> <strong>18</strong>, 365 (1950). (Löwdin 电荷)
+I. Mayer, <em>Chem. Phys. Lett.</em> <strong>97</strong>, 270 (1983). (键级)
+U. C. Singh, P. A. Kollman, <em>J. Comput. Chem.</em> <strong>5</strong>, 129 (1984). (ESP 电荷)
+C. I. Bayly, P. Cieplak, W. Cornell, P. A. Kollman, <em>J. Phys. Chem.</em> <strong>97</strong>, 10269 (1993). (RESP 电荷)</p>
+</blockquote>
+<h3 id="_11">溶剂化<a class="headerlink" href="#_11" title="Permanent link">&para;</a></h3>
+<blockquote>
+<p>A. Klamt, G. Schüürmann, <em>J. Chem. Soc., Perkin Trans. 2</em>, 799 (1993). (COSMO)
+A. V. Marenich, C. J. Cramer, D. G. Truhlar, <em>J. Phys. Chem. B</em> <strong>113</strong>, 6378 (2009). (SMD)</p>
+</blockquote>
+<h3 id="_12">赝势积分<a class="headerlink" href="#_12" title="Permanent link">&para;</a></h3>
+<p>赝势积分使用 PySCF 的代码:</p>
+<blockquote>
+<p>Q. Sun, 等, <em>WIREs Comput. Mol. Sci.</em> <strong>8</strong>, e1340 (2018).
+Q. Sun, 等, <em>J. Chem. Phys.</em> <strong>153</strong>, 024109 (2020).</p>
+</blockquote>
+
+
+
+
+
+
+
+
+
+
+
+
+                
+              </article>
+            </div>
+          
+          
+<script>var target=document.getElementById(location.hash.slice(1));target&&target.name&&(target.checked=target.name.startsWith("__tabbed_"))</script>
+        </div>
+        
+          <button type="button" class="md-top md-icon" data-md-component="top" hidden>
+  
+  <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M13 20h-2V8l-5.5 5.5-1.42-1.42L12 4.16l7.92 7.92-1.42 1.42L13 8z"/></svg>
+  回到页面顶部
+</button>
+        
+      </main>
+      
+        <footer class="md-footer">
+  
+  <div class="md-footer-meta md-typeset">
+    <div class="md-footer-meta__inner md-grid">
+      <div class="md-copyright">
+  
+  
+    Made with
+    <a href="https://squidfunk.github.io/mkdocs-material/" target="_blank" rel="noopener">
+      Material for MkDocs
+    </a>
+  
+</div>
+      
+    </div>
+  </div>
+</footer>
+      
+    </div>
+    <div class="md-dialog" data-md-component="dialog">
+      <div class="md-dialog__inner md-typeset"></div>
+    </div>
+    
+    
+    
+      
+      
+      <script id="__config" type="application/json">{"annotate": null, "base": "../..", "features": ["navigation.top", "navigation.expand", "navigation.sections", "search.highlight", "content.code.copy", "content.action.view"], "search": "../../assets/javascripts/workers/search.2c215733.min.js", "tags": null, "translations": {"clipboard.copied": "\u5df2\u590d\u5236", "clipboard.copy": "\u590d\u5236", "search.result.more.one": "\u5728\u8be5\u9875\u4e0a\u8fd8\u6709 1 \u4e2a\u7b26\u5408\u6761\u4ef6\u7684\u7ed3\u679c", "search.result.more.other": "\u5728\u8be5\u9875\u4e0a\u8fd8\u6709 # \u4e2a\u7b26\u5408\u6761\u4ef6\u7684\u7ed3\u679c", "search.result.none": "\u6ca1\u6709\u627e\u5230\u7b26\u5408\u6761\u4ef6\u7684\u7ed3\u679c", "search.result.one": "\u627e\u5230 1 \u4e2a\u7b26\u5408\u6761\u4ef6\u7684\u7ed3\u679c", "search.result.other": "# \u4e2a\u7b26\u5408\u6761\u4ef6\u7684\u7ed3\u679c", "search.result.placeholder": "\u952e\u5165\u4ee5\u5f00\u59cb\u641c\u7d22", "search.result.term.missing": "\u7f3a\u5c11", "select.version": "\u9009\u62e9\u5f53\u524d\u7248\u672c"}, "version": null}</script>
+    
+    
+      <script src="../../assets/javascripts/bundle.d7400e89.min.js"></script>
+      
+    
+  </body>
+</html>
